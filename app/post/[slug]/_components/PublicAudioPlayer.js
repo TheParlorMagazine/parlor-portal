@@ -1,5 +1,6 @@
 'use client'
 
+import { audioDurationSeconds, audioProgressPercent } from '../../../../lib/audioProgress'
 import { startItemCheckout } from '../../../../lib/startItemCheckout'
 
 import { useState, useRef, useEffect } from 'react'
@@ -7,7 +8,7 @@ import { useState, useRef, useEffect } from 'react'
 const PREVIEW_LIMIT = 10
 
 function fmt(sec) {
-  if (!sec || isNaN(sec)) return '0:00'
+  if (!Number.isFinite(sec) || sec <= 0) return '0:00'
   const m = Math.floor(sec / 60)
   const s = Math.floor(sec % 60)
   return `${m}:${s.toString().padStart(2, '0')}`
@@ -85,20 +86,23 @@ export default function PublicAudioPlayer({ url, title, duration, transcript, ha
   const paywalled = !hasAccess
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
-  const [audioDuration, setAudioDuration] = useState(parseFloat(duration) || 0)
+  const [audioDuration, setAudioDuration] = useState(() => audioDurationSeconds(duration))
   const [showPaywall, setShowPaywall] = useState(false)
   const [markerHovered, setMarkerHovered] = useState(false)
   const [showTranscript, setShowTranscript] = useState(false)
   const audioRef = useRef(null)
 
   useEffect(() => {
-    if (!url || audioDuration) return
-    const a = new Audio()
-    a.preload = 'metadata'
-    a.onloadedmetadata = () => setAudioDuration(a.duration)
-    a.src = url
-    return () => { a.src = '' }
-  }, [url])
+    setAudioDuration(audioDurationSeconds(duration))
+    setCurrentTime(0)
+    setPlaying(false)
+    setShowPaywall(false)
+  }, [url, duration])
+
+  function handleDurationChange() {
+    const seconds = audioRef.current?.duration
+    if (Number.isFinite(seconds) && seconds > 0) setAudioDuration(seconds)
+  }
 
   useEffect(() => {
     if (!paywalled) return
@@ -127,7 +131,8 @@ export default function PublicAudioPlayer({ url, title, duration, transcript, ha
     const a = audioRef.current
     if (!a || !audioDuration) return
     const rect = e.currentTarget.getBoundingClientRect()
-    const t = ((e.clientX - rect.left) / rect.width) * audioDuration
+    if (rect.width <= 0) return
+    const t = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * audioDuration
     const clamped = paywalled ? Math.min(t, PREVIEW_LIMIT) : t
     a.currentTime = clamped
     setCurrentTime(clamped)
@@ -146,8 +151,8 @@ export default function PublicAudioPlayer({ url, title, duration, transcript, ha
     if (audioRef.current) audioRef.current.currentTime = 0
   }
 
-  const progress = audioDuration ? (currentTime / audioDuration) * 100 : 0
-  const markerPct = audioDuration ? (PREVIEW_LIMIT / audioDuration) * 100 : 0
+  const progress = audioProgressPercent(currentTime, audioDuration)
+  const markerPct = audioProgressPercent(PREVIEW_LIMIT, audioDuration)
 
   return (
     <div style={{
@@ -188,6 +193,8 @@ export default function PublicAudioPlayer({ url, title, duration, transcript, ha
           ref={audioRef}
           src={url}
           onTimeUpdate={handleTimeUpdate}
+          onLoadedMetadata={handleDurationChange}
+          onDurationChange={handleDurationChange}
           onEnded={() => setPlaying(false)}
           preload="metadata"
         />
@@ -208,14 +215,14 @@ export default function PublicAudioPlayer({ url, title, duration, transcript, ha
             }
           </button>
 
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
             {/* Progress bar */}
             <div
               onClick={handleSeek}
               style={{ height: '4px', background: '#e8ddd8', borderRadius: '2px', cursor: 'pointer', position: 'relative' }}
             >
-              <div style={{ height: '100%', background: '#c4364a', borderRadius: '2px', width: `${progress}%`, transition: 'width 0.1s linear' }} />
-              {paywalled && audioDuration > 0 && (
+              <div style={{ height: '100%', maxWidth: '100%', background: '#c4364a', borderRadius: '2px', width: `${progress}%`, transition: 'width 0.1s linear' }} />
+              {paywalled && audioDuration > PREVIEW_LIMIT && (
                 <div
                   onMouseEnter={() => setMarkerHovered(true)}
                   onMouseLeave={() => setMarkerHovered(false)}
