@@ -1,5 +1,7 @@
 'use client'
 
+import { cardImagePosition, withCardImagePositions } from '../../lib/articleCardImage'
+
 import { useState, useEffect, use } from 'react'
 import { notFound } from 'next/navigation'
 import { createClient } from '../../lib/supabase'
@@ -80,7 +82,7 @@ export default function VerticalPage({ params }) {
         .eq('published', true)
         .eq('category', category)
         .order('date_published', { ascending: false })
-      if (!error && data) setArticles(data)
+      if (!error && data) setArticles(await withCardImagePositions(supabase, data))
       setLoading(false)
     }
     loadArticles()
@@ -423,7 +425,7 @@ export default function VerticalPage({ params }) {
               <div className="strip" key={a.slug}>
                 <a className="strip-media" href={href}>
                   {a.cover_image_url && (
-                    <img className="strip-cover" src={wixCover(a.cover_image_url)} alt="" loading="lazy" decoding="async" />
+                    <img className="strip-cover" style={{ objectPosition: cardImagePosition(a.card_image_position) }} src={wixCover(a.cover_image_url)} alt="" loading="lazy" decoding="async" />
                   )}
                 </a>
                 <div className="strip-meta">
@@ -468,7 +470,7 @@ export default function VerticalPage({ params }) {
                 return (
                   <div className="strip" key={a.slug} style={{ background: '#fdf5f6', borderRadius: 12, padding: '20px 20px', border: '1px solid #f0e0e4' }}>
                     <a className="strip-media" href={href}>
-                      {a.cover_image_url && <img className="strip-cover" src={wixCover(a.cover_image_url)} alt="" loading="lazy" decoding="async" />}
+                      {a.cover_image_url && <img className="strip-cover" style={{ objectPosition: cardImagePosition(a.card_image_position) }} src={wixCover(a.cover_image_url)} alt="" loading="lazy" decoding="async" />}
                     </a>
                     <div className="strip-meta">
                       <div className="strip-chips"><span className="strip-chip" style={{ background: '#7a2531', color: '#fff' }}>Member post</span></div>

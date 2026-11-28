@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { cardImagePosition } from '../lib/articleCardImage'
 import { republishedCardCreditHtml } from '../lib/articleCardCredits'
 import SiteFooter from './_components/SiteFooter'
 import { createClient } from '../lib/supabase'
@@ -80,8 +81,7 @@ function wixAvatar(url, size = 96, q = 80) {
     return `${u.origin}${u.pathname}/v1/fill/w_${size},h_${size},q_${q},al_c,usm_0.66_1.00_0.01/${encodeURIComponent('avatar.' + ext)}`
   } catch (e) { return url }
 }
-// Per-article cover crop focus. Cards default to object-position: top (see .cover CSS);
-// list a slug here to override when the subject's face sits lower in the image.
+// Existing hero crop overrides, independent of editor-controlled content cards.
 const COVER_FOCUS = {
   'not-a-patient-woman': 'center',
   'grief-glitter-and-the-business-of-staying-alive': 'center',
@@ -108,7 +108,7 @@ function slideHTML(it, idx) {
   const authorNode = it.authorProfile
     ? `<a class="authorLink" href="${esc(it.authorProfile)}" target="_top">${esc(it.authorName || '')}</a>`
     : `<span class="authorLink">${esc(it.authorName || '')}</span>`
-  const focus = COVER_FOCUS[it.slug]
+  const focus = cardImagePosition(it.cardImagePosition)
   const coverStyle = focus ? ` style="object-position: ${focus}"` : ''
   const cover = it.cover
     ? `<img class="cover"${coverStyle} src="${esc(optimizeImg(it.cover, 750))}" data-full="${esc(it.cover)}" onerror="this.onerror=null;this.src=this.dataset.full" alt="" loading="${idx < FIRST_EAGER ? 'eager' : 'lazy'}" decoding="async">`
@@ -1181,7 +1181,7 @@ export default function HomePageClient({ initial = {} }) {
           box-shadow: 0 12px 32px rgba(17,24,39,.12), 0 2px 8px rgba(17,24,39,.06);
         }
         .media { position: relative; overflow: hidden; }
-        .cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: top; display: block; transform: scale(1.15); transform-origin: center; transition: transform 0.3s ease; }
+        .cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: center; display: block; }
         .meta { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 6px; }
         .meta--republished [data-republished-card-credit] { margin-top:auto !important; min-height:56px; box-sizing:border-box; }
         .meta .byline--footer { margin-top:auto; border-top:1px solid #eadde0; padding-top:10px; min-height:56px; box-sizing:border-box; }

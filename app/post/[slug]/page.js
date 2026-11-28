@@ -1,3 +1,4 @@
+import { cardImagePosition, withCardImagePositions } from '../../../lib/articleCardImage'
 import { confirmItemCheckout } from '../../../lib/confirmItemCheckout'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
@@ -220,7 +221,7 @@ export default async function ArticlePage({ params, searchParams }) {
     related = data || []
   }
 
-  related = await withRepublicationCardCredits(db, related)
+  related = await withRepublicationCardCredits(db, await withCardImagePositions(db, related))
 
   // Custom template
   if (article.template === 'custom') {
@@ -523,7 +524,7 @@ export default async function ArticlePage({ params, searchParams }) {
                       src={r.cover_image_url}
                       alt={r.title}
                       style={{
-                        width: '100%', aspectRatio: '3/2', objectFit: 'cover',
+                        width: '100%', aspectRatio: '3/2', objectFit: 'cover', objectPosition: cardImagePosition(r.card_image_position),
                         borderRadius: '4px', display: 'block', marginBottom: '12px',
                       }}
                     />

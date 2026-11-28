@@ -7,6 +7,8 @@ import { prepareImageUpload, isDuplicateUpload } from '../../../../lib/uploadIma
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
+import CardImagePositionPicker from './CardImagePositionPicker'
+import { cardImagePosition } from '../../../../lib/articleCardImage'
 import MediaLibraryModal from './MediaLibraryModal'
 import { hasDisclaimerBlock, withDisclaimer } from '../../../../lib/memberPosts'
 import { REPUBLICATION_DEFAULTS, republicationPayload, republicationError, republicationAuthors, republicationAuthorNames } from '../../../../lib/articleRepublication'
@@ -132,6 +134,7 @@ function buildPayload(form, overrides = {}) {
     subtitle: form.subtitle || null,
     excerpt: form.excerpt || null,
     cover_image_url: form.cover_image_url || null,
+    ...(form.card_image_position !== undefined ? { card_image_position: cardImagePosition(form.card_image_position) } : {}),
     author_id: form.author_id || null,
     author_name: form.author_name || null,
     author_photo_url: form.author_photo_url || null,
@@ -1632,6 +1635,14 @@ export default function ArticleEditor({ initialData = null, articleId = null }) 
   const router = useRouter()
 
   const [form, setForm] = useState(() => initForm(initialData))
+  const [cardPositionReady, setCardPositionReady] = useState(Object.prototype.hasOwnProperty.call(initialData || {}, 'card_image_position'))
+  useEffect(() => {
+    let active = true
+    supabase.from('articles').select('card_image_position').limit(1)
+      .then(({ error }) => { if (active) setCardPositionReady(!error) })
+      .catch(() => { if (active) setCardPositionReady(false) })
+    return () => { active = false }
+  }, [])
   const [republicationReady, setRepublicationReady] = useState(Object.keys(REPUBLICATION_DEFAULTS).every(key => Object.prototype.hasOwnProperty.call(initialData || {}, key)) ? true : null)
   const [republicationAuthorsReady, setRepublicationAuthorsReady] = useState(Array.isArray(initialData?.republication_authors) ? true : null)
   useEffect(() => {
@@ -2476,6 +2487,7 @@ export default function ArticleEditor({ initialData = null, articleId = null }) 
             <CoverImagePicker value={form.cover_image_url} onChange={v => update('cover_image_url', v)} />
             {form.cover_image_url && (
               <div style={{ marginTop: '10px' }}>
+                <CardImagePositionPicker src={form.cover_image_url} value={form.card_image_position} disabled={!cardPositionReady} onChange={v => update('card_image_position', v)} />
                 <SideInput label="Alt Text" value={form.cover_image_alt} onChange={v => update('cover_image_alt', v)} placeholder="Describe the image…" />
                 <SideInput label="Caption" value={form.cover_image_caption} onChange={v => update('cover_image_caption', v)} placeholder="Optional caption…" />
               </div>
