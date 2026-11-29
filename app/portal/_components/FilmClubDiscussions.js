@@ -41,7 +41,7 @@ export default function FilmClubDiscussions({ dashboard = false, showEmpty = fal
     {active.length ? renderRooms(active) : <p>No active screening rooms yet.</p>}
     {past.length > 0 && <details><summary>Past screening rooms</summary>{renderRooms(past)}</details>}
     <h3>Latest threads</h3>
-    <div className="fr-list">{(data.threads || []).filter(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)).map(thread => <a className="fr-card" key={thread.id} href={`/portal/forums/${thread.forum_id}/${thread.id}`}>
+    <div className="fr-list">{(data.threads || []).filter(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)).map(thread => <a className="fr-card" key={thread.id} href={thread.kind === 'post' ? `/portal/forums/${thread.forum_id}#post-${thread.id}` : `/portal/forums/${thread.forum_id}/${thread.id}`}>
       <div className="fr-card-name">{thread.title}</div><div className="fr-card-meta">{rooms.find(r => r.forum_id === thread.forum_id)?.event.title || 'Film Club'} · {thread.reply_count || 0} replies</div>
     </a>)}</div>
     {!(data.threads || []).some(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)) && <p>No discussions yet. Join and start a conversation in a screening room.</p>}

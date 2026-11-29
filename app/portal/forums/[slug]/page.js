@@ -221,8 +221,6 @@ function Detail() {
   const supabase = useMemo(() => createClient(), [])
   const [data, setData] = useState({ loading: true, forum: null, members: [], events: { upcoming: [], past: [] } })
   const [uid, setUid] = useState(null)
-  const [posting, setPosting] = useState(false)
-  const [postError, setPostError] = useState('')
   const [showRules, setShowRules] = useState(false)
   const [uploadingBanner, setUploadingBanner] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
@@ -315,40 +313,17 @@ function Detail() {
     </div>
   )
 
-  async function startDiscussion(event) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const body = Object.fromEntries(new FormData(form))
-    setPosting(true)
-    setPostError('')
-    try {
-      const response = await fetch(`/api/portal/forums/${id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(await auth()) },
-        body: JSON.stringify(body),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'Could not post the thread.')
-      form.reset()
-      await load()
-    } catch (error) {
-      setPostError(error.message)
-    } finally {
-      setPosting(false)
-    }
-  }
-
   const f = data.forum
   return (
     <div className="fr-wrap" style={{ maxWidth: 'none' }}>
       <style>{forumCss}</style>
       <a className="fr-back" href="/portal/forums">← Forums</a>
-      {(f.cover_image_url || f.my_role === 'host') && (
+      {(f.cover_image_url || (!f.film_club && f.my_role === 'host')) && (
         <div style={{ position: 'relative', margin: '10px 0 20px' }}>
           {f.cover_image_url
             ? <img src={f.cover_image_url} alt="" style={{ width: '100%', height: 'auto', borderRadius: 12, display: 'block', background: '#f2ece4' }} />
             : f.my_role === 'host' && <div style={{ width: '100%', height: 120, borderRadius: 12, background: '#f2ece4', border: '1.5px dashed #ccc', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 13 }}>No banner yet — click pencil to add</div>}
-          {f.my_role === 'host' && (
+          {!f.film_club && f.my_role === 'host' && (
             <label style={{ position: 'absolute', top: 10, right: 10, width: 32, height: 32, borderRadius: '50%', background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 2 }} title="Change banner image">
               <input type="file" accept="image/*" hidden onChange={e => { const fl = e.target.files?.[0]; if (fl) uploadForumImage(fl, { maxDim: 1600, folder: 'forums', setBusy: setUploadingBanner, field: 'cover_image_url', ref: bannerDedupeRef }); e.target.value = '' }} />
               {uploadingBanner
@@ -362,12 +337,12 @@ function Detail() {
         <div style={{ flex: '1 1 460px', minWidth: 0 }}>
       <div className="fr-topbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-          {(f.avatar_url || f.cover_image_url || f.my_role === 'host')
+          {!f.film_club && ((f.avatar_url || f.cover_image_url || f.my_role === 'host')
             ? <div style={{ position: 'relative', flexShrink: 0 }}>
                 {(f.avatar_url || f.cover_image_url)
                   ? <img src={f.avatar_url || f.cover_image_url} alt="" style={{ width: 54, height: 54, borderRadius: '50%', objectFit: 'cover', background: '#f2ece4', boxShadow: '0 0 0 3px #fff, 0 1px 4px rgba(0,0,0,0.12)', display: 'block' }} />
                   : <div style={{ width: 54, height: 54, borderRadius: '50%', background: '#e9e2d8', color: '#7a2531', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 600, fontFamily: "'thermal-variable', Georgia, serif" }}>{(f.name || 'F')[0].toUpperCase()}</div>}
-                {f.my_role === 'host' && (
+                {!f.film_club && f.my_role === 'host' && (
                   <label style={{ position: 'absolute', bottom: -2, right: -2, width: 20, height: 20, borderRadius: '50%', background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 2 }} title="Change profile image">
                     <input type="file" accept="image/*" hidden onChange={e => { const fl = e.target.files?.[0]; if (fl) uploadForumImage(fl, { maxDim: 600, folder: 'forum-avatars', setBusy: setUploadingAvatar, field: 'avatar_url', ref: avatarDedupeRef2 }); e.target.value = '' }} />
                     {uploadingAvatar
@@ -376,7 +351,7 @@ function Detail() {
                   </label>
                 )}
               </div>
-            : <div style={{ width: 54, height: 54, borderRadius: '50%', flexShrink: 0, background: '#e9e2d8', color: '#7a2531', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 600, fontFamily: "'thermal-variable', Georgia, serif" }}>{(f.name || 'F')[0].toUpperCase()}</div>}
+            : <div style={{ width: 54, height: 54, borderRadius: '50%', flexShrink: 0, background: '#e9e2d8', color: '#7a2531', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 600, fontFamily: "'thermal-variable', Georgia, serif" }}>{(f.name || 'F')[0].toUpperCase()}</div>)}
           <div style={{ minWidth: 0 }}>
             <h1 className="fr-h1">{f.name}</h1>
             {f.description && <p className="fr-sub" style={{ margin: 0 }}>{f.description}</p>}
@@ -408,29 +383,16 @@ function Detail() {
 
       {/* Rich post feed — profile-style composer, media cards, and comments,
           scoped to this forum. */}
-      <CommentingControls key={f.id} kind="forum" id={f.id}>{closed => f.film_club ? (
-        <>
-          {!closed && f.commenting_open !== false && (
-            <form className="fr-composer" onSubmit={startDiscussion}>
-              <h2>Start a thread</h2>
-              <label>Title<textarea name="title" rows={1} maxLength={160} required /></label>
-              <label>Message<textarea name="body" rows={3} maxLength={4000} required /></label>
-              <button className="fr-postbtn" disabled={posting}>Post thread</button>
-            </form>
-           )}
-          {!f.my_role && <p><a href="/portal/forums/film-club">Join Film Club</a> to start a thread or reply.</p>}
-          {postError && <p role="alert">{postError}</p>}
-          <div className="fr-list">
-            {data.threads.map(thread => (
-              <a key={thread.id} className="fr-card" href={`/portal/forums/${id}/${thread.id}`}>
-                <div className="fr-card-name">{thread.pinned && 'Pinned · '}{thread.title}</div>
-                <div className="fr-card-meta">{thread.reply_count} replies</div>
-              </a>
-            ))}
-            {!data.threads.length && <p>No threads yet.</p>}
-          </div>
-        </>
-      ) : <PostsWall forumId={f.id} currentUserId={uid} postingClosed={closed} />}</CommentingControls>
+      {f.film_club && !f.my_role && <p><a href="/portal/forums/film-club">Join Film Club</a> to post or reply.</p>}
+      <CommentingControls key={f.id} kind="forum" id={f.id}>{closed => <PostsWall forumId={f.id} currentUserId={uid}
+        postingClosed={closed || (f.film_club && f.commenting_open === false)}
+        commentsClosed={Boolean(f.film_club && (closed || f.commenting_open === false))} />}</CommentingControls>
+      {f.film_club && data.threads.length > 0 && <details style={{ marginTop: 24 }}>
+        <summary>Earlier discussions</summary>
+        <div className="fr-list">{data.threads.map(thread => <a key={thread.id} className="fr-card" href={`/portal/forums/${id}/${thread.id}`}>
+          <div className="fr-card-name">{thread.title}</div><div className="fr-card-meta">{thread.reply_count} replies</div>
+        </a>)}</div>
+      </details>}
         </div>
 
         {/* Right sidebar — moderators + members */}
@@ -443,7 +405,7 @@ function Detail() {
             <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: '#fff', padding: '16px 16px 8px', marginTop: 16 }}>
               <EventGroup label="Upcoming events" events={data.events?.upcoming || []} />
               <EventGroup label="Past events" events={data.events?.past || []} top={!!(data.events?.upcoming?.length)} />
-              {f.my_role === 'host' && (
+              {!f.film_club && f.my_role === 'host' && (
                 <button onClick={() => setShowCreateEvent(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: '1px dashed var(--border)', borderRadius: 8, padding: '7px 12px', width: '100%', cursor: 'pointer', fontFamily: "'thermal-variable', Georgia, serif", fontSize: 12.5, color: 'var(--muted)', marginTop: 10, marginBottom: 6 }}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   Create event

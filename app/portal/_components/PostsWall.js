@@ -56,7 +56,7 @@ function CommentComposer({ me, onSubmit, busy }) {
 }
 
 // The comment thread under a post; loads lazily when first opened.
-function PostComments({ postId, currentUserId, me, auth, onCountChange }) {
+function PostComments({ postId, currentUserId, me, auth, onCountChange, readOnly = false }) {
   const [comments, setComments] = useState([])
   const [commentError, setCommentError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -107,7 +107,7 @@ function PostComments({ postId, currentUserId, me, auth, onCountChange }) {
         </div>
       ))}
       {commentError && <p role="alert">{commentError}</p>}
-      <CommentingControls kind="post" id={postId}>{closed => !closed && (
+      <CommentingControls kind="post" id={postId}>{closed => !readOnly && !closed && (
         <CommentComposer me={me} onSubmit={add} busy={busy} />
       )}</CommentingControls>
     </div>
@@ -115,11 +115,11 @@ function PostComments({ postId, currentUserId, me, auth, onCountChange }) {
 }
 
 // A single post card: author, body, media, and a comment thread.
-function PostCard({ p, currentUserId, me, auth, onRemove, onReport }) {
+function PostCard({ p, currentUserId, me, auth, onRemove, onReport, commentsClosed }) {
   const [showComments, setShowComments] = useState(false)
   const [count, setCount] = useState(p.comment_count || 0)
   return (
-    <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: '#fff', padding: 16 }}>
+    <div id={`post-${p.id}`} style={{ border: '1px solid var(--border)', borderRadius: 12, background: '#fff', padding: 16 }}>
       <div style={{ display: 'flex', gap: 12 }}>
         <Avatar name={p.author_name} src={p.author_avatar} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -143,7 +143,7 @@ function PostCard({ p, currentUserId, me, auth, onRemove, onReport }) {
               {count > 0 ? `${count} comment${count === 1 ? '' : 's'}` : 'Comment'}
             </button>
           </div>
-          {showComments && <PostComments postId={p.id} currentUserId={currentUserId} me={me} auth={auth} onCountChange={d => setCount(c => Math.max(0, c + d))} />}
+          {showComments && <PostComments readOnly={commentsClosed} postId={p.id} currentUserId={currentUserId} me={me} auth={auth} onCountChange={d => setCount(c => Math.max(0, c + d))} />}
         </div>
       </div>
     </div>
@@ -164,7 +164,7 @@ function LinkCard({ link }) {
   )
 }
 
-export default function PostsWall({ memberId, currentUserId, forumId, postingClosed = false }) {
+export default function PostsWall({ memberId, currentUserId, forumId, postingClosed = false, commentsClosed = false }) {
   const supabase = useMemo(() => createClient(), [])
   const ctx = usePortal()
   const me = ctx?.member || {}
@@ -321,7 +321,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {posts.map(p => (
-            <PostCard key={p.id} p={p} currentUserId={currentUserId} me={me} auth={auth} onRemove={remove} onReport={report} />
+            <PostCard commentsClosed={commentsClosed} key={p.id} p={p} currentUserId={currentUserId} me={me} auth={auth} onRemove={remove} onReport={report} />
           ))}
         </div>
       )}

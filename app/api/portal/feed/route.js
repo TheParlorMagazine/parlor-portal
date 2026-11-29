@@ -36,8 +36,8 @@ export async function GET(request) {
 
   const [postRes, blogRes, comRes, thrRes, promptRes] = await Promise.all([
     db.from('member_posts')
-      .select('id, member_id, body, image_url, video_url, link_url, link_title, link_image, created_at, members!member_posts_member_id_fkey(full_name, avatar_url, headline)')
-      .eq('status', 'live').is('forum_id', null)
+      .select('id, forum_id, member_id, body, image_url, video_url, link_url, link_title, link_image, created_at, members!member_posts_member_id_fkey(full_name, avatar_url, headline)')
+      .eq('status', 'live').or(['forum_id.is.null', ...[...activeFilmIds, ...(parent ? [parent.id] : [])].map(id => `forum_id.eq.${id}`)].join(','))
       .order('created_at', { ascending: false })
       .limit(20),
     db.from('member_submissions')
@@ -74,6 +74,7 @@ export async function GET(request) {
     id: p.id,
     ts: p.created_at,
     author_id: p.member_id,
+    forum_id: p.forum_id || null,
     body: excerpt(p.body, 280),
     image_url: p.image_url || null,
     video_url: p.video_url || null,

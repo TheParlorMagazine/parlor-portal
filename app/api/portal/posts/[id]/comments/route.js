@@ -1,3 +1,4 @@
+import { filmClubRole } from '../../../../../../lib/filmClubCommunity'
 import { filmClubDiscussion, filmClubDiscussionVisible } from '../../../../../../lib/filmClubDiscussions'
 import { requireUser, serviceClient } from '../../../../../../lib/apiAuth'
 import { forumRole } from '../../../../../../lib/forums'
@@ -14,13 +15,17 @@ function shape(c) {
 
 // Load the post and verify the caller may see/comment on it. Forum posts require
 // forum membership (or super-mod); wall posts are open to any signed-in member.
-async function access(db, postId, userId) {
+async function access(db, postId, userId, write = false) {
   const { data: post } = await db.from('member_posts').select('id, member_id, forum_id, status').eq('id', postId).maybeSingle()
   if (!post || post.status !== 'live') return { error: Response.json({ error: 'Not found' }, { status: 404 }) }
   if (post.forum_id) {
     const discussion = await filmClubDiscussion(db, post.forum_id)
     if (discussion && !filmClubDiscussionVisible(discussion)) return { error: Response.json({ error: 'Not found' }, { status: 404 }) }
-    if (!(await forumRole(db, post.forum_id, userId))) {
+    if (discussion && write) {
+      if (!await filmClubRole(db, post.forum_id, userId)) return { error: Response.json({ error: 'Join Film Club to reply.' }, { status: 403 }) }
+      if (!discussion.commenting_open) return { error: Response.json({ error: 'Commenting is closed.' }, { status: 403 }) }
+    }
+    if (!discussion && !(await forumRole(db, post.forum_id, userId))) {
       const { data: m } = await db.from('members').select('role').eq('id', userId).maybeSingle()
       if (!m || !['admin', 'social_admin'].includes(m.role)) return { error: Response.json({ error: 'Not a member of this forum' }, { status: 403 }) }
     }
@@ -46,7 +51,7 @@ export async function POST(request, { params }) {
   if (!user) return Response.json({ error: 'Sign in to comment' }, { status: 401 })
   const db = serviceClient()
   const { id } = await params
-  const gate = await access(db, id, user.id)
+  const gate = await access(db, id, user.id, true)
   if (gate.error) return gate.error
   let b = {}; try { b = await request.json() } catch {}
   const body = (b.body || '').trim()

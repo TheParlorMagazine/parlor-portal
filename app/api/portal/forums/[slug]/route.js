@@ -78,7 +78,7 @@ export async function GET(request, { params }) {
     past: (evs || []).filter(e => !e.starts_at || new Date(e.starts_at).getTime() < nowT).reverse(),
   }
 
-  return Response.json({ forum: { ...forum, my_role: role, film_club: Boolean(discussion), commenting_open: discussion ? Boolean(role && discussion.commenting_open) : true }, threads: shaped, members, events })
+  return Response.json({ forum: { ...forum, ...(discussion && !discussion.club_parent ? { cover_image_url: discussion.event.cover_image_url || null, avatar_url: null } : {}), my_role: role, film_club: Boolean(discussion), commenting_open: discussion ? Boolean(role && discussion.commenting_open) : true }, threads: shaped, members, events })
 }
 
 // POST { title, body } → start a thread (any forum member)

@@ -420,10 +420,10 @@ function Hub() {
               </div>
             </a>
           ) : it.kind === 'post' ? (
-            <a className="hub-feed-item" key={`p-${it.id}`} href={`/portal/members/${it.author_id}`}>
+            <a className="hub-feed-item" key={`p-${it.id}`} href={it.forum_id ? `/portal/forums/${it.forum_id}#post-${it.id}` : `/portal/members/${it.author_id}`}>
               <div className="hub-feed-avatar">{it.author_avatar ? <img src={it.author_avatar} alt="" /> : (it.author_name || 'M')[0].toUpperCase()}</div>
               <div className="hub-feed-body">
-                <div className="hub-feed-kind">{it.author_name}{it.author_headline ? <span style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--muted)', fontWeight: 400 }}> · {it.author_headline}</span> : ''}</div>
+                <div className="hub-feed-kind">{it.forum_id && 'Film Club · '}{it.author_name}{it.author_headline ? <span style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--muted)', fontWeight: 400 }}> · {it.author_headline}</span> : ''}</div>
                 {it.body && <div className="hub-feed-text" style={{ marginTop: 3 }}>{it.body}</div>}
                 {it.image_url && <img src={it.image_url} alt="" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 220, borderRadius: 8, display: 'block' }} />}
                 {it.video_url && <div style={{ marginTop: 8, position: 'relative', paddingBottom: '56.25%', height: 0, borderRadius: 8, overflow: 'hidden', background: '#000' }}><iframe src={it.video_url} title="Video" allowFullScreen style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }} /></div>}

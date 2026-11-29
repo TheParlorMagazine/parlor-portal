@@ -5,7 +5,7 @@ let compiled
 async function modules() {
   return compiled ||= (async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'film-community-')), result = {}
-    for (const [name, entry] of Object.entries({ groups: 'app/api/portal/groups/route.js', club: 'app/api/portal/film-club/route.js', forum: 'app/api/portal/forums/[slug]/route.js', thread: 'app/api/portal/threads/[id]/route.js', vote: 'app/api/portal/threads/[id]/vote/route.js', directory: 'app/api/portal/forums/route.js', feed: 'app/api/portal/feed/route.js' })) {
+    for (const [name, entry] of Object.entries({ posts: 'app/api/portal/posts/route.js', comments: 'app/api/portal/posts/[id]/comments/route.js', groups: 'app/api/portal/groups/route.js', club: 'app/api/portal/film-club/route.js', forum: 'app/api/portal/forums/[slug]/route.js', thread: 'app/api/portal/threads/[id]/route.js', vote: 'app/api/portal/threads/[id]/vote/route.js', directory: 'app/api/portal/forums/route.js', feed: 'app/api/portal/feed/route.js' })) {
       const out = path.join(dir, name + '.cjs')
       await build({ entryPoints: [entry], bundle: true, platform: 'node', format: 'cjs', outfile: out, packages: 'external', plugins: [{ name: 'auth', setup(b) {
         b.onResolve({ filter: /lib\/apiAuth$/ }, () => ({ path: 'auth', namespace: 'fixture' }))
@@ -29,9 +29,10 @@ function fixture({ joined = false, active = true, archived = false, threads = tr
   const db = { from(table) {
     let rows = (tables[table] || []).slice(), single = false
     const q = {
-      select() { return q }, eq(k, v) { calls.push([table, k, v]); rows = rows.filter(r => get(r,k) === v); return q },
+      or() { return q }, select() { return q }, eq(k, v) { calls.push([table, k, v]); rows = rows.filter(r => get(r,k) === v); return q },
       neq(k,v) { rows = rows.filter(r => get(r,k) !== v); return q }, in(k,v) { calls.push([table,k,v]); rows = rows.filter(r => v.includes(get(r,k))); return q },
       gte(k,v) { rows = rows.filter(r => get(r,k) >= v); return q }, is() { return q }, order() { return q }, limit(n) { rows = rows.slice(0,n); return q },
+      insert(value) { writes.push({table,value}); rows = [{id:'new-row',status:'live',created_at:new Date().toISOString(),...value}]; return q },
       upsert(value) { writes.push({table,value}); tables[table] ||= []; if (!tables[table].some(r => table === 'forums' ? r.slug === value.slug : r.forum_id === value.forum_id && r.member_id === value.member_id)) tables[table].push({id: parent,...value}); return q },
       maybeSingle() { single = true; return q }, single() { single = true; return q },
       then(resolve,reject) { return Promise.resolve({ data: single ? rows[0] || null : rows, error: null }).then(resolve,reject) },
@@ -109,4 +110,52 @@ test('Forums directory excludes screening rooms and duplicate Film Club parent c
   assert.equal(response.status,200)
   const data = await response.json()
   assert.deepEqual(data.groups.map(g=>g.id),['ordinary'])
+})
+
+test('screening forums inherit the film banner and expose no separate thumbnail', async () => {
+  const m = await modules(), f = fixture()
+  f.tables.film_club_screenings[0].event.cover_image_url = 'https://film.example/banner.jpg'
+  f.tables.forums[0].cover_image_url = 'https://old.example/old.jpg'
+  f.tables.forums[0].avatar_url = 'https://old.example/thumbnail.jpg'
+  const data = await (await m.forum.GET(request(),{params:{slug:room}})).json()
+  assert.equal(data.forum.cover_image_url,'https://film.example/banner.jpg')
+  assert.equal(data.forum.avatar_url,null)
+})
+test('nonmembers can read screening posts and comments but cannot submit either', async () => {
+  const m = await modules(), f = fixture()
+  f.tables.member_posts = [{id:'post',forum_id:room,status:'live',member_id:'someone',body:'A film conversation'}]
+  assert.equal((await m.posts.GET(new Request('https://example.com?forum_id='+room))).status,200)
+  assert.equal((await m.comments.GET(request(),{params:{id:'post'}})).status,200)
+  const req = body => new Request('https://example.com',{method:'POST',body:JSON.stringify(body)})
+  assert.equal((await m.posts.POST(req({body:'Hello',forum_id:room}))).status,403)
+  assert.equal((await m.comments.POST(req({body:'Reply'}),{params:{id:'post'}})).status,403)
+  assert.equal(f.writes.length,0)
+})
+test('new screening posts contribute to Film Club activity and room links', async () => {
+  const m = await modules(), f = fixture({threads:false})
+  f.tables.member_posts = [{id:'post',forum_id:room,status:'live',created_at:new Date().toISOString(),body:'A new film conversation'}]
+  const data = await (await m.club.GET(request())).json()
+  assert.equal(data.threads[0].kind,'post')
+  assert.equal(data.new_posts,1)
+  assert.equal(data.discussions[0].forum.thread_count,1)
+})
+
+test('Film Club members can publish media posts and reply; closed rooms reject both', async () => {
+  const m = await modules(), f = fixture({joined:true})
+  f.tables.member_posts = [{id:'post',forum_id:room,status:'live',member_id:'visitor',body:'A film conversation'}]
+  const req = body => new Request('https://example.com',{method:'POST',body:JSON.stringify(body)})
+  assert.equal((await m.posts.POST(req({body:'Hello',image_url:'https://media.example/image.jpg',forum_id:room}))).status,200)
+  assert.equal(f.writes[0].value.forum_id,room)
+  assert.equal((await m.comments.POST(req({body:'Reply'}),{params:{id:'post'}})).status,200)
+  f.tables.film_club_screenings[0].commenting_open = false
+  assert.equal((await m.posts.POST(req({body:'Hello',forum_id:room}))).status,403)
+  assert.equal((await m.comments.POST(req({body:'Reply'}),{params:{id:'post'}})).status,403)
+})
+test('replies keep existing film posts active and display accurate reply counts', async () => {
+  const m = await modules(), f = fixture({threads:false})
+  f.tables.member_posts = [{id:'post',forum_id:room,status:'live',created_at:'2020-01-01',body:'A film conversation'}]
+  f.tables.member_post_comments = [{post_id:'post',status:'live',created_at:new Date().toISOString()}]
+  const data = await (await m.club.GET(request())).json()
+  assert.equal(data.new_posts,1)
+  assert.equal(data.threads[0].reply_count,1)
 })

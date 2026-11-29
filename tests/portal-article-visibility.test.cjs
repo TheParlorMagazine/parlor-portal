@@ -65,7 +65,7 @@ test('both library endpoints still require sign-in', async () => {
 test('portal feed comments require an inner join to published articles', async () => {
   const calls = []
   const db = { from(table) {
-    const q = { is() { return q }, select(fields) { calls.push([table, 'select', fields]); return q }, eq(key, value) { calls.push([table, key, value]); return q }, order() { return q }, limit() { return q }, then(resolve, reject) { return Promise.resolve({ data: [] }).then(resolve, reject) } }
+    const q = { or() { return q }, is() { return q }, select(fields) { calls.push([table, 'select', fields]); return q }, eq(key, value) { calls.push([table, key, value]); return q }, order() { return q }, limit() { return q }, then(resolve, reject) { return Promise.resolve({ data: [] }).then(resolve, reject) } }
     return q
   } }
   const context = vm.createContext({ Response })

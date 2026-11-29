@@ -8,7 +8,7 @@ export async function GET(request) {
     const db = serviceClient()
     const discussions = await filmClubRooms(db)
     const summary = await filmClubSummary(db, discussions.filter(r => r.discussion_active), user.id)
-    return Response.json({ discussions, ...summary }, { headers: { 'Cache-Control': 'private, no-store' } })
+    return Response.json({ discussions: discussions.map(r => ({ ...r, forum: { ...r.forum, thread_count: (r.forum.thread_count || 0) + (summary.postCounts?.[r.forum_id] || 0) } })), ...summary }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch { return Response.json({ error: 'Could not load Film Club discussions.' }, { status: 503 }) }
 }
 

@@ -1,3 +1,4 @@
+import { filmClubRole } from '../../../../lib/filmClubCommunity'
 import { filmClubDiscussion, filmClubDiscussionVisible } from '../../../../lib/filmClubDiscussions'
 import { requireUser, serviceClient } from '../../../../lib/apiAuth'
 import { fetchLinkPreview } from '../../../../lib/linkPreview'
@@ -41,7 +42,7 @@ export async function GET(request) {
   if (forumId) {
     const discussion = await filmClubDiscussion(db, forumId)
     if (discussion && !filmClubDiscussionVisible(discussion)) return Response.json({ error: 'Forum not found' }, { status: 404 })
-    if (!(await forumRole(db, forumId, user.id))) {
+    if (!discussion && !(await forumRole(db, forumId, user.id))) {
       // Admins/super-mods can still oversee; others get nothing.
       const { data: m } = await db.from('members').select('role').eq('id', user.id).maybeSingle()
       if (!m || !['admin', 'social_admin'].includes(m.role)) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
@@ -82,9 +83,16 @@ export async function POST(request) {
   if (body.length > 5000) return Response.json({ error: 'Too long' }, { status: 400 })
 
   const forumId = (b.forum_id || '').trim() || null
-  if (forumId && !(await forumRole(db, forumId, user.id))) {
-    const { data: m } = await db.from('members').select('role').eq('id', user.id).maybeSingle()
-    if (!m || !['admin', 'social_admin'].includes(m.role)) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
+  if (forumId) {
+    const discussion = await filmClubDiscussion(db, forumId)
+    if (discussion) {
+      if (!filmClubDiscussionVisible(discussion)) return Response.json({ error: 'Forum not found' }, { status: 404 })
+      if (!await filmClubRole(db, forumId, user.id)) return Response.json({ error: 'Join Film Club to post.' }, { status: 403 })
+      if (!discussion.commenting_open) return Response.json({ error: 'Commenting is closed.' }, { status: 403 })
+    } else if (!await forumRole(db, forumId, user.id)) {
+      const { data: m } = await db.from('members').select('role').eq('id', user.id).maybeSingle()
+      if (!m || !['admin', 'social_admin'].includes(m.role)) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
+    }
   }
 
   const row = { member_id: user.id, body: body || null, image_url: imageUrl, video_url: videoUrl, link_url: linkUrl }
