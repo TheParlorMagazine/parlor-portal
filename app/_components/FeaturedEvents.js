@@ -22,7 +22,7 @@ export default function FeaturedEvents({ events = [], hasMore = false }) {
         .event-blurb { font-family: 'Source Serif 4', Georgia, serif; font-size: 14px; line-height: 1.55; color: var(--grey); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .event-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 5px; }
         .event-loc { font-family: 'Source Serif 4', Georgia, serif; font-size: 12px; color: var(--muted); }
-        .event-details { align-self: flex-end; display: inline-block; padding: 10px 18px; border: 1px solid var(--pink); border-radius: 6px; background: var(--pink); font-family: 'Playfair Display', Georgia, serif; font-size: 13px; font-weight: 700; color: #111; text-decoration: none; }
+        .event-details { align-self: flex-start; display: inline-block; padding: 10px 18px; border: 1px solid var(--pink); border-radius: 6px; background: var(--pink); font-family: 'Playfair Display', Georgia, serif; font-size: 13px; font-weight: 700; color: #111; text-decoration: none; }
         .event-details:hover { background: #f8d2dc; border-color: #f8d2dc; }
         .events-grid--1 { grid-template-columns: minmax(0, 1fr); }
         .events-grid--1 .event-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
