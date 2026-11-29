@@ -1,9 +1,9 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs'), vm = require('node:vm')
-async function helper() {
+async function helper(name = 'homeFeaturedEvents') {
   const mod = new vm.SourceTextModule(fs.readFileSync('lib/homeFeaturedEvents.js', 'utf8'))
-  await mod.link(() => {}); await mod.evaluate(); return mod.namespace.homeFeaturedEvents
+  await mod.link(() => {}); await mod.evaluate(); return mod.namespace[name]
 }
 function fixture(rows, error = null) {
   const calls = []
@@ -23,4 +23,14 @@ test('no checked events or missing promotion column never falls back to other ev
   const get=await helper()
   assert.deepEqual(await get(fixture([event('unchecked',{featured_home:false})])),[])
   assert.deepEqual(await get(fixture([event('unavailable')],{code:'42703'})),[])
+})
+
+test('see-all link requires more than three upcoming public published events', async () => {
+  const countEvents = await helper('hasMoreUpcomingEvents')
+  for (const count of [0, 1, 2, 3, 4, 10]) {
+    const calls = []
+    const db = { from() { const q = { select(fields, options) { assert.equal(options.head, true); assert.equal(options.count, 'exact'); return q }, eq(k,v) { calls.push([k,v]); return q }, gte() { return q }, then(resolve) { return Promise.resolve({ count }).then(resolve) } }; return q } }
+    assert.equal(await countEvents(db), count > 3)
+    assert.deepEqual(calls, [['status','published'],['is_public',true]])
+  }
 })
