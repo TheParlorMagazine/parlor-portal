@@ -1,0 +1,38 @@
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict')
+const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chromium}=require('/tmp/parlor-tour-validation/node_modules/playwright-core')
+;(async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'film-community-ui-')),out=path.join(dir,'ui.js')
+ await build({stdin:{resolveDir:process.cwd(),loader:'jsx',contents:`import React from 'react';import{createRoot}from'react-dom/client';import Published from './app/portal/film-club/PublishedFilmClub';import Discussions from './app/portal/_components/FilmClubDiscussions';createRoot(document.getElementById('root')).render(window.view==='forum'?<Discussions showEmpty/>:<Published screeningId={window.view==='detail'?'event-1':null}/>);`},outfile:out,bundle:true,jsx:'automatic',loader:{'.js':'jsx'},plugins:[{name:'fixture',setup(b){
+ b.onResolve({filter:/lib\/filmClubRequest$|FilmTicketPurchase$|PortalShell$|^next\/link$/},a=>({path:a.path,namespace:'fixture'}))
+ b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:a.path.endsWith('filmClubRequest')?`export const filmClubRequest=(...args)=>window.filmRequest(...args);`:a.path.endsWith('FilmTicketPurchase')?`export default function Purchase(){return <button>Buy ticket</button>};export const FilmTicketOrders=()=>null;export const filmTicketRequest=(...args)=>window.filmRequest(...args);`:a.path.endsWith('PortalShell')?`export const usePortal=()=>({member:{plan:'free'}});`:`export default function Link({children,...props}){return <a {...props}>{children}</a>}`,loader:'jsx',resolveDir:process.cwd()}))
+ }}]})
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']})
+ try{for(const width of [390,1440])for(const view of ['landing','detail','forum']){
+ const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
+ await page.setContent('<style>body{margin:20px;--border:#ecd7dc;--ink:#111;--cream:#faf6f4}*{box-sizing:border-box}</style><div id="root"></div>')
+ await page.evaluate(view=>{
+ window.view=view;window.joined=false
+ const image='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="800" height="450" fill="pink"/></svg>')
+ const screenings=[1,2].map(n=>({event_id:'event-'+n,forum_id:'room-'+n,trailer_url:'https://youtu.be/fixture123',synopsis:'A full film synopsis.',filmmaker:'Film Director',runtime:36,event:{title:'Screening '+n,starts_at:'2099-12-0'+n+'T19:00:00Z',ends_at:'2099-12-0'+n+'T21:00:00Z',cover_image_url:image,blurb:'An upcoming documentary.'}}))
+ window.filmRequest=async(url,method='GET')=>{if(method==='POST')window.joined=true;if(url.endsWith('/screenings'))return{screenings,eligible:false};return{joined:window.joined,member_count:2,new_posts:1,discussions:screenings.map(s=>({...s,discussion_active:true,commenting_open:true,forum:{thread_count:1}})),threads:[{id:'thread-1',title:'Our conversation',forum_id:'room-1',reply_count:2}]}}
+ },view)
+ await page.addStyleTag({path:out.replace(/\.js$/,'.css')});await page.addScriptTag({path:out})
+ if(view==='landing'){
+ await page.getByRole('heading',{name:'The Film Club',exact:true}).waitFor();await page.getByRole('link',{name:'Explore screening →'}).waitFor()
+ assert.equal(await page.getByRole('link',{name:'Explore screening →'}).getAttribute('href'),'/portal/film-club/event-1')
+ assert.equal(await page.locator('section[aria-label="Screenings"] a').count(),2)
+ assert.equal(await page.getByRole('heading',{name:'Trailer',exact:true}).count(),0)
+ }else if(view==='detail'){
+ await page.getByRole('heading',{name:'Trailer',exact:true}).waitFor();await page.getByText('A full film synopsis.').waitFor()
+ assert.equal(await page.getByRole('button',{name:'Buy ticket'}).count(),1)
+ }else{
+ await page.getByRole('heading',{name:'Screening rooms',exact:true}).waitFor();await page.getByRole('link',{name:/Our conversation/}).waitFor()
+ await page.getByRole('button',{name:'Join Film Club',exact:true}).click();await page.getByText('✓ You’re a Film Club member').waitFor()
+ }
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow at '+width+' '+view)
+ assert.deepEqual(errors,[])
+ if(view==='landing')await page.screenshot({path:'/tmp/film-community-'+width+'.png',fullPage:true})
+ await page.close()
+ }console.log('PASS: Film Club hero/cards, separate screening details, nested rooms and explicit join at phone/desktop')}
+ finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1})

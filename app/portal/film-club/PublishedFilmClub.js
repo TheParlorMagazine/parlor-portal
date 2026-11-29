@@ -8,7 +8,7 @@ import FilmClubDiscussions from '../_components/FilmClubDiscussions'
 import { usePortal } from '../_components/PortalShell'
 import styles from './filmClub.module.css'
 
-export default function PublishedFilmClub({ publicView = false }) {
+export default function PublishedFilmClub({ publicView = false, screeningId = null }) {
   const [screenings, setScreenings] = useState(null)
   const [returned, setReturned] = useState(false)
   const [error, setError] = useState('')
@@ -34,16 +34,37 @@ export default function PublishedFilmClub({ publicView = false }) {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>The Parlor Community</p>
-          <h1>The Film Club</h1>
+          <h1>{screeningId ? (screenings?.find(s => s.event_id === screeningId)?.event.title || 'Film Club screening') : 'The Film Club'}</h1>
+          {screeningId && <Link href="/portal/film-club">← All screenings</Link>}
           <p>Documentaries, conversations, and perspectives beyond the credits.</p>
         </div>
       </header>
       {returned && <p role="status">Your payment is being checked. Your ticket will appear below after payment verification; returning from checkout alone does not confirm payment.</p>}
       {error && <p role="alert">{error}</p>}
       {!screenings && !error && <p role="status">Loading screenings…</p>}
-      {screenings && !active.length && <p>No upcoming screenings yet.</p>}
+      {!screeningId && screenings && !active.length && <p>No upcoming screenings yet.</p>}
+      {!screeningId && <>
+        {active.length > 0 && <>
+        <section className={styles.hero}>
+          {active[0].event.cover_image_url && <img src={active[0].event.cover_image_url} alt="" />}
+          <div className={styles.heroCopy}>
+            <p className={styles.eyebrow}>Next screening</p>
+            <h2>{active[0].event.title}</h2>
+            <p>{new Date(active[0].event.starts_at).toLocaleString()}</p>
+            <p>{active[0].event.blurb}</p>
+            <Link className={styles.detailLink} href={`/portal/film-club/${active[0].event_id}`}>Explore screening →</Link>
+          </div>
+        </section></>}
+        <section className={styles.eventGrid} aria-label="Screenings">
+          {(screenings || []).slice().sort((a,b) => Date.parse(a.event.starts_at)-Date.parse(b.event.starts_at)).map(item => <Link className={styles.eventCard} key={item.event_id} href={`/portal/film-club/${item.event_id}`}>
+            {item.event.cover_image_url && <img src={item.event.cover_image_url} alt="" loading="lazy" />}
+            <div><p className={styles.eyebrow}>{Date.parse(item.viewing_end || item.event.ends_at || item.event.starts_at) < Date.now() ? 'Past screening' : 'Upcoming screening'}</p><h3>{item.event.title}</h3><p>{new Date(item.event.starts_at).toLocaleString()}</p><span>Screening details →</span></div>
+          </Link>)}
+        </section>
+      </>}
+      {screeningId && screenings && !screenings.some(s => s.event_id === screeningId) && <p>Screening not found.</p>}
       <div className={styles.recent}>
-        {active.map(screening => { const { event_id: id, event, trailer_url: trailer } = screening; return (
+        {(screeningId ? (screenings || []).filter(s => s.event_id === screeningId) : []).map(screening => { const { event_id: id, event, trailer_url: trailer } = screening; return (
           <div className={styles.columns} key={id}>
             <section className={styles.feature}>
               {event.cover_image_url && <img className={styles.screeningCover} src={event.cover_image_url} alt="" loading="lazy" decoding="async" />}
@@ -77,8 +98,8 @@ export default function PublishedFilmClub({ publicView = false }) {
       </div>
       {member && <FilmTicketOrders />}
       <section className={styles.recent}>
-        <h2>Film discussions</h2>
-        {publicView ? <p><Link href="/portal/film-club">Sign in to join the discussion</Link>. Discussions are open to free and paid registered members; a ticket is not required.</p> : <FilmClubDiscussions showEmpty />}
+        {publicView && <h2>Film Club forum</h2>}
+        {publicView ? <p><Link href="/portal/film-club">Sign in to join the discussion</Link>. All portal members can read. Join Film Club to start threads and reply; a ticket is not required.</p> : <FilmClubDiscussions showEmpty eventId={screeningId} heading={screeningId ? 'Screening discussion' : 'Film Club forum'} />}
       </section>
     </div>
   )

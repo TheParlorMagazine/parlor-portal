@@ -1,3 +1,4 @@
+import { filmClubRooms, filmClubSummary } from '../../../../lib/filmClubCommunity'
 import { requireUser, serviceClient, memberOf } from '../../../../lib/apiAuth'
 
 // GET → { forums: [...] }  — active forums the member can see
@@ -12,12 +13,12 @@ export async function GET(request) {
       .select('id, slug, name, description, member_count, thread_count, avatar_url, cover_image_url')
       .eq('status', 'active')
       .order('member_count', { ascending: false })
-      .limit(10),
+      .limit(50),
     me ? db.from('forum_members').select('forum_id').eq('member_id', me.id) : Promise.resolve({ data: [] }),
   ])
 
   const { data: hiddenRooms } = await db.from('film_club_screenings').select('forum_id')
-    .or('discussion_archived.eq.true,discussion_active.eq.false')
+
   const hiddenIds = new Set((hiddenRooms || []).map(room => room.forum_id))
   const visibleForums = (forumsData || []).filter(forum => !hiddenIds.has(forum.id))
 
@@ -43,5 +44,15 @@ export async function GET(request) {
     new_posts: recentCounts[f.id] || 0,
   }))
 
-  return Response.json({ forums })
+  try {
+    const rooms = await filmClubRooms(db)
+    const summary = await filmClubSummary(db, rooms.filter(r => r.discussion_active), user.id)
+    const regular = forums.filter(f => f.slug !== 'film-club')
+    if (summary.member_count > 0 && summary.new_posts > 0) regular.push({
+      id: summary.parent?.id || 'film-club', slug: 'film-club', name: 'Film Club',
+      description: 'Screening rooms and film conversations', member_count: summary.member_count,
+      thread_count: summary.thread_count, new_posts: summary.new_posts, joined: summary.joined,
+    })
+    return Response.json({ forums: regular.sort((a,b) => (b.new_posts || 0) - (a.new_posts || 0) || (b.member_count || 0) - (a.member_count || 0)) })
+  } catch { return Response.json({ forums: forums.filter(f => f.slug !== 'film-club') }) }
 }

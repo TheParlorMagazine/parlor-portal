@@ -6,6 +6,7 @@ import { createClient } from '../../../../lib/supabase'
 import { prepareImageUpload, isDuplicateUpload } from '../../../../lib/uploadImage'
 import PortalShell from '../../_components/PortalShell'
 import { THREAD_GUIDELINES } from '../../_components/PostGuidelines'
+import FilmClubDiscussions from '../../_components/FilmClubDiscussions'
 import CommentingControls from '../../_components/CommentingControls'
 import PostsWall from '../../_components/PostsWall'
 import { forumCss } from '../forumCss'
@@ -392,6 +393,7 @@ function Detail() {
         </div>
       )}
 
+      {f.film_club && <p><a href="/portal/forums/film-club">Film Club</a> · Screening room</p>}
       {/* Pinned rules of engagement — opens the full rules in a modal. */}
       <button
         onClick={() => setShowRules(true)}
@@ -408,7 +410,7 @@ function Detail() {
           scoped to this forum. */}
       <CommentingControls key={f.id} kind="forum" id={f.id}>{closed => f.film_club ? (
         <>
-          {!closed && (
+          {!closed && f.commenting_open !== false && (
             <form className="fr-composer" onSubmit={startDiscussion}>
               <h2>Start a thread</h2>
               <label>Title<textarea name="title" rows={1} maxLength={160} required /></label>
@@ -416,6 +418,7 @@ function Detail() {
               <button className="fr-postbtn" disabled={posting}>Post thread</button>
             </form>
            )}
+          {!f.my_role && <p><a href="/portal/forums/film-club">Join Film Club</a> to start a thread or reply.</p>}
           {postError && <p role="alert">{postError}</p>}
           <div className="fr-list">
             {data.threads.map(thread => (
@@ -569,5 +572,6 @@ function Detail() {
 }
 
 export default function ForumDetailPage() {
-  return <PortalShell active="groups"><Detail /></PortalShell>
+  const { slug } = useParams()
+  return <PortalShell active="groups">{slug === 'film-club' ? <FilmClubDiscussions showEmpty /> : <Detail />}</PortalShell>
 }

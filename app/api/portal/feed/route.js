@@ -1,3 +1,4 @@
+import { filmClubRooms, filmClubParent } from '../../../../lib/filmClubCommunity'
 import { requireUser, serviceClient, memberOf } from '../../../../lib/apiAuth'
 import { hasPaidAccess } from '../../../../lib/plans'
 
@@ -24,12 +25,14 @@ export async function GET(request) {
   const paid = hasPaidAccess(me)
   const { data: memberships } = await db.from('forum_members').select('forum_id').eq('member_id', user.id)
   let forumIds = (memberships || []).map(m => m.forum_id)
-  if (forumIds.length) {
-    const { data: hidden } = await db.from('film_club_screenings').select('forum_id')
-      .in('forum_id', forumIds).or('discussion_archived.eq.true,discussion_active.eq.false')
-    const hiddenIds = new Set((hidden || []).map(item => item.forum_id))
-    forumIds = forumIds.filter(id => !hiddenIds.has(id))
-  }
+  // Film rooms are readable by every portal member. Other private forums
+  // remain limited to their own membership; archived rooms never enter the feed.
+  const { data: filmRooms } = await db.from('film_club_screenings').select('forum_id')
+  const allFilmIds = new Set((filmRooms || []).map(r => r.forum_id))
+  const visibleFilmRooms = await filmClubRooms(db)
+  const parent = await filmClubParent(db)
+  const activeFilmIds = visibleFilmRooms.filter(r => r.discussion_active).map(r => r.forum_id)
+  forumIds = [...new Set([...forumIds.filter(id => !allFilmIds.has(id)), ...activeFilmIds, ...(parent ? [parent.id] : [])])]
 
   const [postRes, blogRes, comRes, thrRes, promptRes] = await Promise.all([
     db.from('member_posts')
@@ -145,7 +148,7 @@ export async function GET(request) {
     title: t.title,
     body: excerpt(t.body),
     forum_id: t.forum_id,
-    forum_name: t.forums?.name || 'a forum',
+    forum_name: (allFilmIds.has(t.forum_id) || t.forum_id === parent?.id) ? 'Film Club' : (t.forums?.name || 'a forum'),
     author_name: t.members?.full_name || 'Member',
     author_avatar: t.members?.avatar_url || null,
   }))

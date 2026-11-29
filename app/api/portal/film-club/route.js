@@ -1,13 +1,36 @@
 import { requireUser, serviceClient } from '../../../../lib/apiAuth'
+import { FILM_CLUB_SLUG, filmClubParent, filmClubRooms, filmClubSummary } from '../../../../lib/filmClubCommunity'
 
 export async function GET(request) {
-  if (!(await requireUser(request))) return Response.json({ error: 'Sign in' }, { status: 401 })
-  const { data, error } = await serviceClient().from('film_club_screenings')
-    .select('forum_id,discussion_active,commenting_open,event:events!inner(title,starts_at),forum:forums!inner(status,thread_count)')
-    .eq('discussion_archived', false).eq('forum.status', 'active')
-  if (error) {
-    if (['42P01', 'PGRST205'].includes(error.code)) return Response.json({ discussions: [] })
-    return Response.json({ error: 'Could not load Film Club discussions.' }, { status: 500 })
-  }
-  return Response.json({ discussions: data })
+  const user = await requireUser(request)
+  if (!user) return Response.json({ error: 'Sign in' }, { status: 401 })
+  try {
+    const db = serviceClient()
+    const discussions = await filmClubRooms(db)
+    const summary = await filmClubSummary(db, discussions.filter(r => r.discussion_active), user.id)
+    return Response.json({ discussions, ...summary }, { headers: { 'Cache-Control': 'private, no-store' } })
+  } catch { return Response.json({ error: 'Could not load Film Club discussions.' }, { status: 503 }) }
+}
+
+export async function POST(request) {
+  const user = await requireUser(request)
+  if (!user) return Response.json({ error: 'Sign in' }, { status: 401 })
+  try {
+    const db = serviceClient()
+    let parent = await filmClubParent(db)
+    if (!parent) {
+      // First explicit join creates the shared club. A unique slug makes this
+      // safe for simultaneous joins; visiting a page never creates membership.
+      const { error } = await db.from('forums').upsert({ slug: FILM_CLUB_SLUG, name: 'Film Club', description: 'Film conversations and screening rooms.', status: 'active', join_policy: 'open', tied_to_type: 'standalone' }, { onConflict: 'slug', ignoreDuplicates: true })
+      if (error) throw error
+      parent = await filmClubParent(db)
+    }
+    if (!parent) throw new Error('Film Club is unavailable')
+    const { error } = await db.from('forum_members').upsert({ forum_id: parent.id, member_id: user.id, role: 'member' }, { onConflict: 'forum_id,member_id', ignoreDuplicates: true })
+    if (error) throw error
+    // Keep the normal forum directory's member counter in sync as well.
+    const { count, error: countError } = await db.from('forum_members').select('member_id', { count: 'exact', head: true }).eq('forum_id', parent.id)
+    if (!countError && Number.isInteger(count)) await db.from('forums').update({ member_count: count }).eq('id', parent.id)
+    return Response.json({ joined: true })
+  } catch { return Response.json({ error: 'Could not join Film Club. Please try again.' }, { status: 503 }) }
 }

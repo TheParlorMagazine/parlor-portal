@@ -99,7 +99,7 @@ function Thread() {
             <div className="fr-name">{t.author_name}</div>
             <div className="fr-time">{timeAgo(t.created_at)}</div>
           </div>
-          <button className={`fr-votes${t.upvoted ? ' on' : ''}`} style={{ marginLeft: 'auto' }} onClick={vote}>{UP} {t.upvote_count}</button>
+          <button className={`fr-votes${t.upvoted ? ' on' : ''}`} style={{ marginLeft: 'auto' }} disabled={d.forum?.film_club && !t.my_role} onClick={vote}>{UP} {t.upvote_count}</button>
         </div>
         <div className="fr-op-title">{t.title}</div>
         {t.body && <div className="fr-op-body">{t.body}</div>}
@@ -131,6 +131,7 @@ function Thread() {
       )}
 
       {replyError && <p role="alert">{replyError}</p>}
+      {d.forum?.film_club && !d.thread.my_role && <p><a href="/portal/forums/film-club">Join Film Club</a> to reply to this discussion.</p>}
       <CommentingControls key={threadId} kind="thread" id={threadId}>{closed => !closed && d.commentingOpen !== false && <div className="fr-composer">
         <textarea value={reply} onChange={e => setReply(e.target.value)} rows={3} placeholder="Write a reply…" />
         <div className="fr-composer-row">

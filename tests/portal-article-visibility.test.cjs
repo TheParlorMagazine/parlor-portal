@@ -71,7 +71,7 @@ test('portal feed comments require an inner join to published articles', async (
   const context = vm.createContext({ Response })
   const mod = new vm.SourceTextModule(fs.readFileSync('app/api/portal/feed/route.js', 'utf8'), { context })
   await mod.link(async spec => {
-    const values = spec.endsWith('/plans') ? { hasPaidAccess: () => false } : { requireUser: async () => ({ id: 'member' }), serviceClient: () => db, memberOf: async () => ({}) }
+    const values = spec.endsWith('/filmClubCommunity') ? { filmClubRooms: async () => [], filmClubParent: async () => null } : spec.endsWith('/plans') ? { hasPaidAccess: () => false } : { requireUser: async () => ({ id: 'member' }), serviceClient: () => db, memberOf: async () => ({}) }
     return new vm.SyntheticModule(Object.keys(values), function () { for (const [key, value] of Object.entries(values)) this.setExport(key, value) }, { context })
   })
   await mod.evaluate()

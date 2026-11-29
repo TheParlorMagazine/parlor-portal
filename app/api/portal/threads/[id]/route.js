@@ -1,3 +1,4 @@
+import { filmClubRole } from '../../../../../lib/filmClubCommunity'
 import { filmClubDiscussion, filmClubDiscussionVisible } from '../../../../../lib/filmClubDiscussions'
 import { requireUser, serviceClient } from '../../../../../lib/apiAuth'
 import { effectiveForumRole, threadForumId } from '../../../../../lib/forums'
@@ -17,8 +18,8 @@ export async function GET(request, { params }) {
   if (!thread) return Response.json({ error: 'Thread not found' }, { status: 404 })
   const discussion = await filmClubDiscussion(db, thread.forum_id)
   if (discussion && !filmClubDiscussionVisible(discussion)) return Response.json({ error: 'Thread not found' }, { status: 404 })
-  const role = await effectiveForumRole(db, thread.forum_id, user.id) || (discussion?.forum.join_policy === 'open' ? 'member' : null)
-  if (!role) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
+  const role = (discussion ? await filmClubRole(db, thread.forum_id, user.id) : await effectiveForumRole(db, thread.forum_id, user.id))
+  if (!role && !discussion) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
 
   const { data: replies } = await db.from('forum_replies')
     .select(REPLY_SEL).eq('thread_id', id).eq('status', 'live').order('created_at', { ascending: true })
@@ -26,8 +27,8 @@ export async function GET(request, { params }) {
   const { data: forum } = await db.from('forums').select('id, name').eq('id', thread.forum_id).single()
 
   return Response.json({
-    forum,
-    commenting_open: discussion?.commenting_open ?? true,
+    forum: { ...forum, film_club: Boolean(discussion) },
+    commenting_open: discussion ? Boolean(role && discussion.commenting_open) : true,
     thread: {
       id: thread.id, forum_id: thread.forum_id, title: thread.title, body: thread.body,
       upvote_count: thread.upvote_count, reply_count: thread.reply_count, created_at: thread.created_at,
@@ -52,7 +53,7 @@ export async function POST(request, { params }) {
   if (!t || t.status !== 'live') return Response.json({ error: 'Thread not found' }, { status: 404 })
   const discussion = await filmClubDiscussion(db, t.forum_id)
   if (discussion && !filmClubDiscussionVisible(discussion)) return Response.json({ error: 'Thread not found' }, { status: 404 })
-  const role = await effectiveForumRole(db, t.forum_id, user.id) || (discussion?.forum.join_policy === 'open' ? 'member' : null)
+  const role = (discussion ? await filmClubRole(db, t.forum_id, user.id) : await effectiveForumRole(db, t.forum_id, user.id))
   if (!role) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
 
   if (discussion && !discussion.commenting_open) return Response.json({ error: 'Commenting is closed.' }, { status: 403 })
