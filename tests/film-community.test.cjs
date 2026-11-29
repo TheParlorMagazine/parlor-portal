@@ -5,12 +5,12 @@ let compiled
 async function modules() {
   return compiled ||= (async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'film-community-')), result = {}
-    for (const [name, entry] of Object.entries({ club: 'app/api/portal/film-club/route.js', forum: 'app/api/portal/forums/[slug]/route.js', thread: 'app/api/portal/threads/[id]/route.js', vote: 'app/api/portal/threads/[id]/vote/route.js', directory: 'app/api/portal/forums/route.js', feed: 'app/api/portal/feed/route.js' })) {
+    for (const [name, entry] of Object.entries({ groups: 'app/api/portal/groups/route.js', club: 'app/api/portal/film-club/route.js', forum: 'app/api/portal/forums/[slug]/route.js', thread: 'app/api/portal/threads/[id]/route.js', vote: 'app/api/portal/threads/[id]/vote/route.js', directory: 'app/api/portal/forums/route.js', feed: 'app/api/portal/feed/route.js' })) {
       const out = path.join(dir, name + '.cjs')
       await build({ entryPoints: [entry], bundle: true, platform: 'node', format: 'cjs', outfile: out, packages: 'external', plugins: [{ name: 'auth', setup(b) {
         b.onResolve({ filter: /lib\/apiAuth$/ }, () => ({ path: 'auth', namespace: 'fixture' }))
         b.onResolve({ filter: /lib\/notify$/ }, () => ({ path: 'notify', namespace: 'fixture' }))
-        b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'notify' ? 'export const notifyMember=async()=>{};' : 'export const requireUser=async()=>global.communityUser;export const serviceClient=()=>global.communityDB;export const memberOf=async()=>({id:global.communityUser.id,plan:"free"});' }))
+        b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'notify' ? 'export const notifyMember=async()=>{};export const notifyAdmins=async()=>{};' : 'export const requireUser=async()=>global.communityUser;export const serviceClient=()=>global.communityDB;export const memberOf=async()=>({id:global.communityUser.id,plan:"free"});' }))
       } }] })
       result[name] = require(out)
     }
@@ -100,4 +100,13 @@ test('general Film Club threads are readable to portal visitors and still requir
   assert.equal(response.status,200)
   assert.equal((await response.json()).commenting_open,false)
   assert.equal((await m.thread.POST(request(),{params:{id:'thread'}})).status,403)
+})
+
+test('Forums directory excludes screening rooms and duplicate Film Club parent cards', async () => {
+  const m = await modules(), f = fixture()
+  f.tables.forums.push({id:'ordinary',slug:'ordinary',status:'active',name:'Community forum'})
+  const response = await m.groups.GET(request())
+  assert.equal(response.status,200)
+  const data = await response.json()
+  assert.deepEqual(data.groups.map(g=>g.id),['ordinary'])
 })

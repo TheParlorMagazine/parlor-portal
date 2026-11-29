@@ -8,17 +8,17 @@ export async function GET(request) {
   const db = serviceClient()
 
   let { data: forums, error } = await db.from('forums')
-    .select('id, name, description, cover_image_url, avatar_url, join_policy, member_count, thread_count, tied_to_type, created_at')
+    .select('id, slug, name, description, cover_image_url, avatar_url, join_policy, member_count, thread_count, tied_to_type, created_at')
     .eq('status', 'active').order('member_count', { ascending: false })
   if (error) { // avatar_url column not added yet — keep the banner, drop only avatar_url
     const r = await db.from('forums')
-      .select('id, name, description, cover_image_url, join_policy, member_count, thread_count, tied_to_type, created_at')
+      .select('id, slug, name, description, cover_image_url, join_policy, member_count, thread_count, tied_to_type, created_at')
       .eq('status', 'active').order('member_count', { ascending: false })
     forums = r.data; error = r.error
   }
   if (error) { // cover_image_url also missing — drop both image columns
     const r = await db.from('forums')
-      .select('id, name, description, join_policy, member_count, thread_count, tied_to_type, created_at')
+      .select('id, slug, name, description, join_policy, member_count, thread_count, tied_to_type, created_at')
       .eq('status', 'active').order('member_count', { ascending: false })
     forums = r.data; error = r.error
   }
@@ -26,7 +26,7 @@ export async function GET(request) {
 
   const { data: filmRooms } = await db.from('film_club_screenings').select('forum_id')
   const filmIds = new Set((filmRooms || []).map(room => room.forum_id))
-  forums = (forums || []).filter(forum => !filmIds.has(forum.id))
+  forums = (forums || []).filter(forum => !filmIds.has(forum.id) && forum.slug !== 'film-club')
 
   const [{ data: mine }, { data: reqs }] = await Promise.all([
     db.from('forum_members').select('forum_id, role').eq('member_id', user.id),
