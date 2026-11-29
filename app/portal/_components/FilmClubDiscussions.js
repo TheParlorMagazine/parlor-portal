@@ -19,16 +19,16 @@ export default function FilmClubDiscussions({ dashboard = false, showEmpty = fal
   const rooms = (data.discussions || []).filter(r => !eventId || r.event_id === eventId)
   const active = rooms.filter(r => r.discussion_active)
   const past = rooms.filter(r => !r.discussion_active)
-  const renderRooms = items => <div className="fr-list">{items.map(room => <div className="fr-card" key={room.forum_id}>
-    <a style={{ textDecoration: 'none', color: 'inherit' }} href={`/portal/forums/${room.forum_id}`}>
+  const renderRooms = items => <div className="fr-list">{items.map(room => <div className="fr-card fr-room-card" key={room.forum_id}>
+    <a className="fr-room-info" style={{ textDecoration: 'none', color: 'inherit' }} href={`/portal/forums/${room.forum_id}`}>
       <div className="fr-card-name">{room.event.title}</div>
       <div className="fr-room-count">{room.forum.thread_count || 0} {room.forum.thread_count === 1 ? 'thread' : 'threads'}</div>
       {!room.commenting_open && <div className="fr-card-meta">Commenting closed</div>}
     </a>
-    {room.joined ? <a className="fr-postbtn fr-room-enter" href={`/portal/forums/${room.forum_id}`}>Enter</a> : room.discussion_active && <ScreeningRoomJoin forumId={room.forum_id} onJoined={async () => setData(await filmClubRequest('/api/portal/film-club'))} />}
+    <div className="fr-room-actions">{room.joined ? <a className="fr-postbtn fr-room-enter" href={`/portal/forums/${room.forum_id}`}>Enter</a> : room.discussion_active && <ScreeningRoomJoin forumId={room.forum_id} onJoined={async () => setData(await filmClubRequest('/api/portal/film-club'))} />}</div>
   </div>)}</div>
   return <section className={`film-club-discussions${compact ? ' film-club-discussions-compact' : ''}`} style={{ margin: compact ? 0 : '24px 0' }}>
-    <style>{forumCss + '.film-club-discussions .fr-card{text-decoration:none;color:inherit}.film-club-discussions .fr-room-count{font-size:16px;font-weight:600;color:#7a2531;margin:8px 0 12px}.film-club-discussions .fr-room-enter{display:inline-block;text-decoration:none;color:#fff}.film-club-discussions h3{margin:24px 0 12px}.film-club-discussions p{margin:10px 0 16px}'}</style>
+    <style>{forumCss + '.film-club-discussions .fr-card{text-decoration:none;color:inherit}.film-club-discussions .fr-room-card{display:flex;align-items:center;justify-content:space-between;gap:14px}.film-club-discussions .fr-room-info{flex:1;min-width:0;overflow-wrap:anywhere}.film-club-discussions .fr-room-actions{flex-shrink:0}.film-club-discussions .fr-room-actions .fr-postbtn{margin:0;white-space:nowrap}.film-club-discussions .fr-room-count{font-size:12px;font-weight:400;color:#777;margin:4px 0 0}.film-club-discussions .fr-room-enter{display:inline-block;text-decoration:none;color:#fff}.film-club-discussions h3{margin:24px 0 12px}.film-club-discussions p{margin:10px 0 16px}'}</style>
     <h2>{heading}</h2>
     <p>{compact ? 'Join a screening room for its discussions and updates. Ticket buyers and screening mailing-list contacts join automatically.' : <>All portal members can read. Join an individual screening room to post and reply—no moderator approval is needed. Ticket buyers and people added to that screening’s mailing list join its room automatically.</>}</p>
     {error && <p role="alert">{error}</p>}
