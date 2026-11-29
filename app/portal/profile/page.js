@@ -5,6 +5,7 @@ import { createClient } from '../../../lib/supabase'
 import { prepareImageUpload, isDuplicateUpload } from '../../../lib/uploadImage'
 import PortalShell, { usePortal } from '../_components/PortalShell'
 import PostsWall from '../_components/PostsWall'
+import { screeningWhen } from '../../../lib/filmScreeningSchedule'
 
 const profileCss = `
   .prof-wrap { max-width: 1056px; }
@@ -49,12 +50,36 @@ const profileCss = `
   .pg-group-name { font-family: 'thermal-variable', Georgia, serif; font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.3; }
   .pg-group-count { font-size: 11.5px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
   .pg-groups-empty { font-size: 13px; color: var(--muted); line-height: 1.5; padding: 4px 0 14px; }
+  .prof-rail { display: grid; gap: 20px; }
+  .my-events { border: 1px solid var(--border); border-radius: 14px; background: #fff; padding: 18px; }
+  .my-event { display: block; padding: 12px 0; border-top: 1px solid var(--border); text-decoration: none; color: var(--ink); }
+  .my-event-title { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .my-event:hover .my-event-title { text-decoration: underline; }
+  .my-event-date { display: block; font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+  .my-event-status { display: block; font-size: 11px; color: #963b57; margin-top: 4px; }
+  .my-events-browse { display: block; text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-top: 10px; color: var(--ink); text-decoration: none; font-size: 13px; }
   .pg-groups-inline { display: none; }
   @media (max-width: 600px) { .prof-head { flex-direction: column; gap: 12px; } .prof-idrow { width: 100%; padding-top: 0; } }
   @media (max-width: 900px) { .prof-layout { grid-template-columns: 1fr; } .prof-rail { display: none; } .pg-groups-inline { display: block; margin-top: 20px; } }
 `
 
 const ROLE_LABELS = { admin: 'Master Admin', editor: 'Editor', writer: 'Writer', finance_admin: 'Finance Admin', social_admin: 'Social Admin' }
+
+function MyEvents({ state, inline = false }) {
+  return <section className={`my-events${inline ? ' pg-groups-inline' : ''}`} aria-label="My events">
+    <div className="pg-groups-h">My events</div>
+    <div className="pg-groups-sub">Your upcoming plans</div>
+    {state.loading ? <div className="pg-groups-empty">Loading…</div>
+      : state.error ? <div className="pg-groups-empty" role="status">Could not load your events. Please refresh to try again.</div>
+      : state.items.length === 0 ? <div className="pg-groups-empty">No upcoming events yet.</div>
+      : state.items.map(event => <a className="my-event" href={event.href} key={event.id}>
+        <span className="my-event-title">{event.title}</span>
+        <time className="my-event-date" dateTime={event.starts_at}>{screeningWhen(event.starts_at)}</time>
+        <span className="my-event-status">{event.attendance}</span>
+      </a>)}
+    <a className="my-events-browse" href="/portal/events">Browse events</a>
+  </section>
+}
 
 function ProfileView() {
   const ctx = usePortal()
@@ -73,6 +98,7 @@ function ProfileView() {
   const dedupeRef = useRef(null)
   const [articles, setArticles] = useState([])
   const [blogPosts, setBlogPosts] = useState([])
+  const [events, setEvents] = useState({ loading: true, items: [] })
   const [groups, setGroups] = useState({ loading: true, items: [] })
 
   useEffect(() => {
@@ -82,10 +108,16 @@ function ProfileView() {
       try {
         const { data: { session } } = await supabase.auth.getSession()
         const auth = { Authorization: `Bearer ${session.access_token}` }
+        try {
+          const response = await fetch('/api/portal/events/mine', { headers: auth })
+          if (!response.ok) throw new Error('Events unavailable')
+          const data = await response.json()
+          setEvents({ loading: false, items: data.events || [] })
+        } catch { setEvents({ loading: false, items: [], error: true }) }
         const res = await fetch(`/api/portal/members/${uid}`, { headers: auth })
         if (res.ok) { const d = await res.json(); setArticles(d.articles || []); setBlogPosts(d.blog_posts || []) }
         try { const r = await fetch('/api/portal/forums?scope=mine', { headers: auth }); const d = await r.json(); setGroups({ loading: false, items: d.forums || [] }) } catch { setGroups({ loading: false, items: [] }) }
-      } catch { setGroups({ loading: false, items: [] }) }
+      } catch { setGroups({ loading: false, items: [] }); setEvents({ loading: false, items: [], error: true }) }
     })()
   }, [ctx?.user?.id])
 
@@ -187,6 +219,7 @@ function ProfileView() {
       </div>
 
       {/* Mobile-only: forums shown between profile card and posts */}
+      <MyEvents state={events} inline />
       <div className="pg-groups pg-groups-inline">
         <div className="pg-groups-h">My forums</div>
         <div className="pg-groups-sub">Forums you're part of</div>
@@ -243,6 +276,7 @@ function ProfileView() {
         </div>
 
         <aside className="prof-rail">
+          <MyEvents state={events} />
           <div className="pg-groups">
             <div className="pg-groups-h">My forums</div>
             <div className="pg-groups-sub">Forums you’re part of</div>
