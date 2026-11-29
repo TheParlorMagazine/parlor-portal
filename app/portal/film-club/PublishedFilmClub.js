@@ -6,6 +6,7 @@ import FilmTicketPurchase, { FilmTicketOrders, filmTicketRequest } from '../../_
 import FilmTrailer, { getTrailerEmbed } from '../../_components/FilmTrailer'
 import FilmClubDiscussions from '../_components/FilmClubDiscussions'
 import { usePortal } from '../_components/PortalShell'
+import { screeningSchedule, screeningWhen } from '../../../lib/filmScreeningSchedule'
 import styles from './filmClub.module.css'
 
 export default function PublishedFilmClub({ publicView = false, screeningId = null }) {
@@ -26,8 +27,7 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
     return () => { current = false }
   }, [])
 
-  const active = (screenings || []).filter(item => Date.parse(item.viewing_end || item.event.ends_at || item.event.starts_at) > Date.now())
-    .sort((a, b) => Date.parse(a.event.starts_at) - Date.parse(b.event.starts_at))
+  const { featured, remaining } = screeningSchedule(screenings || [])
 
   return (
     <div className={styles.club}>
@@ -42,25 +42,37 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
       {returned && <p role="status">Your payment is being checked. Your ticket will appear below after payment verification; returning from checkout alone does not confirm payment.</p>}
       {error && <p role="alert">{error}</p>}
       {!screenings && !error && <p role="status">Loading screenings…</p>}
-      {!screeningId && screenings && !active.length && <p>No upcoming screenings yet.</p>}
+      {!screeningId && screenings && !featured && <p>No upcoming screenings yet.</p>}
       {!screeningId && <>
-        {active.length > 0 && <>
+        {featured && <>
         <section className={styles.hero}>
-          {active[0].event.cover_image_url && <img src={active[0].event.cover_image_url} alt="" />}
+          {featured.event.cover_image_url && <img src={featured.event.cover_image_url} alt="" />}
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Next screening</p>
-            <h2>{active[0].event.title}</h2>
-            <p>{new Date(active[0].event.starts_at).toLocaleString()}</p>
-            <p>{active[0].event.blurb}</p>
-            <Link className={styles.detailLink} href={`/portal/film-club/${active[0].event_id}`}>Explore screening →</Link>
+            <h2>{featured.event.title}</h2>
+            <p>{screeningWhen(featured.event.starts_at)}</p>
+            <p>{featured.event.blurb}</p>
+            <Link className={styles.detailLink} href={`/portal/film-club/${featured.event_id}`}>Explore screening →</Link>
           </div>
         </section></>}
-        <section className={styles.eventGrid} aria-label="Screenings">
-          {(screenings || []).slice().sort((a,b) => Date.parse(a.event.starts_at)-Date.parse(b.event.starts_at)).map(item => <Link className={styles.eventCard} key={item.event_id} href={`/portal/film-club/${item.event_id}`}>
+        <div className={styles.catalogLayout}>
+        <section className={styles.catalog} aria-label="Screenings">
+          <div className={styles.sectionHeading}><p className={styles.eyebrow}>On the calendar</p><h2>More screenings</h2></div>
+          {!remaining.length && screenings && <div className={styles.emptySchedule}><h3>More films are on the way</h3><p>We’ll share the next screenings here as they’re announced.</p></div>}
+          <div className={styles.eventGrid}>
+          {remaining.map(item => <Link className={styles.eventCard} key={item.event_id} href={`/portal/film-club/${item.event_id}`}>
             {item.event.cover_image_url && <img src={item.event.cover_image_url} alt="" loading="lazy" />}
-            <div><p className={styles.eyebrow}>{Date.parse(item.viewing_end || item.event.ends_at || item.event.starts_at) < Date.now() ? 'Past screening' : 'Upcoming screening'}</p><h3>{item.event.title}</h3><p>{new Date(item.event.starts_at).toLocaleString()}</p><span>Screening details →</span></div>
+            <div><p className={styles.eyebrow}>{Date.parse(item.viewing_end || item.event.ends_at || item.event.starts_at) < Date.now() ? 'Past screening' : 'Upcoming screening'}</p><h3>{item.event.title}</h3><p>{screeningWhen(item.event.starts_at)}</p><span>Screening details →</span></div>
           </Link>)}
+          </div>
         </section>
+        <aside className={styles.communitySidebar} aria-label="Your tickets and discussions">
+          {member && <section className={styles.sidebarCard}><FilmTicketOrders /></section>}
+          <section className={styles.sidebarCard}>
+            {publicView ? <><h2>Film conversations</h2><p>Join a screening room to discuss the films and receive its updates.</p><Link href="/portal/film-club">Sign in to explore rooms →</Link></> : <FilmClubDiscussions compact showEmpty heading="Film conversations" />}
+          </section>
+        </aside>
+        </div>
       </>}
       {screeningId && screenings && !screenings.some(s => s.event_id === screeningId) && <p>Screening not found.</p>}
       <div className={styles.recent}>
@@ -96,11 +108,11 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
           </div>
         )})}
       </div>
-      {member && <FilmTicketOrders />}
-      <section className={styles.recent}>
+      {screeningId && member && <FilmTicketOrders />}
+      {screeningId && <section className={styles.recent}>
         {publicView && <h2>Film Club forum</h2>}
         {publicView ? <p><Link href="/portal/film-club">Sign in to join the discussion</Link>. All portal members can read. Join a screening room to post and reply, with no moderator approval. Ticket buyers and screening mailing-list contacts join that room automatically.</p> : <FilmClubDiscussions showEmpty eventId={screeningId} heading={screeningId ? 'Screening discussion' : 'Film Club forum'} />}
-      </section>
+      </section>}
     </div>
   )
 }

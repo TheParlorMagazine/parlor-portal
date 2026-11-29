@@ -212,3 +212,34 @@
 .eventCard > div { padding:16px; }
 .eventCard span { display:block; margin-top:14px; color:#8c3f57; }
 @media(max-width:700px) { .hero,.eventGrid { grid-template-columns:minmax(0,1fr); } .hero > img { min-height:0; aspect-ratio:16/9; } }
+
+.catalogLayout { display:grid; grid-template-columns:minmax(0,2fr) minmax(260px,1fr); align-items:start; gap:24px; margin-top:28px; }
+.catalog { min-width:0; }
+.sectionHeading { margin-bottom:18px; }
+.sectionHeading .eyebrow { color:#8c3f57; margin:0 0 5px; }
+.sectionHeading h2 { font-size:1.45rem; }
+.catalog .eventGrid { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:0; }
+.eventCard h3 { font-size:1.1rem; line-height:1.35; margin-top:6px; }
+.eventCard .eyebrow { font-size:.65rem; color:#8c3f57; }
+.eventCard p:not(.eyebrow) { font-size:.8rem; color:#62555a; }
+.eventCard span { font-size:.85rem; font-weight:600; }
+.communitySidebar { display:grid; gap:18px; min-width:0; }
+.sidebarCard { padding:20px; border:1px solid var(--border); border-radius:12px; background:#fcf8f9; overflow-wrap:anywhere; }
+.sidebarCard h2 { font-size:1.1rem; line-height:1.35; margin:0 0 10px; }
+.sidebarCard p { font-size:.8rem; line-height:1.65; color:#62555a; }
+.sidebarCard article { padding:12px !important; border-radius:8px; background:#fff; }
+.sidebarCard article h3 { font-size:.9rem; }
+.sidebarCard a { color:#8c3f57; font-size:.8rem; text-underline-offset:3px; }
+.sidebarCard :global(.fr-list) { gap:8px; }
+.sidebarCard :global(.fr-card) { padding:12px; border-radius:8px; }
+.sidebarCard :global(.fr-card-name) { font-size:.85rem; font-weight:600; line-height:1.4; }
+.sidebarCard :global(.fr-card-meta) { font-size:.7rem; line-height:1.5; }
+.sidebarCard :global(.film-club-discussions h3) { margin:20px 0 8px; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:#8c3f57; }
+.sidebarCard :global(.film-club-discussions p) { margin:8px 0 12px; font-size:.78rem; }
+.sidebarCard :global(.fr-postbtn) { font-size:.75rem; padding:7px 10px; background:#111; color:#fff; margin-top:8px; }
+.sidebarCard :global(.film-club-all-rooms) { display:block; margin-top:16px; font-weight:600; }
+.emptySchedule { padding:24px; border:1px dashed var(--border); border-radius:10px; background:#fdfbfa; }
+.emptySchedule h3 { font-size:1.05rem; }
+.emptySchedule p { font-size:.9rem; color:#62555a; }
+@media(max-width:900px) { .catalogLayout { grid-template-columns:minmax(0,1fr); } .communitySidebar { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .catalog .eventGrid,.communitySidebar { grid-template-columns:minmax(0,1fr); } }

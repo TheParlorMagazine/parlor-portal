@@ -5,7 +5,7 @@ import { filmClubRequest } from '../../../lib/filmClubRequest'
 import ScreeningRoomJoin from './ScreeningRoomJoin'
 import { forumCss } from '../forums/forumCss'
 
-export default function FilmClubDiscussions({ dashboard = false, showEmpty = false, eventId = null, heading = 'Film Club' }) {
+export default function FilmClubDiscussions({ dashboard = false, showEmpty = false, eventId = null, heading = 'Film Club', compact = false }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -22,22 +22,23 @@ export default function FilmClubDiscussions({ dashboard = false, showEmpty = fal
   const renderRooms = items => <div className="fr-list">{items.map(room => <div className="fr-card" key={room.forum_id}>
     <a style={{ textDecoration: 'none', color: 'inherit' }} href={`/portal/forums/${room.forum_id}`}>
       <div className="fr-card-name">{room.event.title}</div>
-      <div className="fr-card-meta">Screening room · {room.forum.thread_count || 0} threads{!room.commenting_open && ' · Commenting closed'}</div>
+      <div className="fr-card-meta">Screening room · {room.forum.thread_count || 0} {room.forum.thread_count === 1 ? 'thread' : 'threads'}{!room.commenting_open && ' · Commenting closed'}</div>
     </a>
     {room.joined ? <p>✓ You’re a member of this screening room</p> : room.discussion_active && <ScreeningRoomJoin forumId={room.forum_id} onJoined={async () => setData(await filmClubRequest('/api/portal/film-club'))} />}
   </div>)}</div>
-  return <section className="film-club-discussions" style={{ margin: '24px 0' }}>
+  return <section className={`film-club-discussions${compact ? ' film-club-discussions-compact' : ''}`} style={{ margin: compact ? 0 : '24px 0' }}>
     <style>{forumCss + '.film-club-discussions .fr-card{text-decoration:none;color:inherit}.film-club-discussions h3{margin:24px 0 12px}.film-club-discussions p{margin:10px 0 16px}'}</style>
     <h2>{heading}</h2>
-    <p>All portal members can read. Join an individual screening room to post and reply—no moderator approval is needed. Ticket buyers and people added to that screening’s mailing list join its room automatically.</p>
+    <p>{compact ? 'Join a screening room for its discussions and updates. Ticket buyers and screening mailing-list contacts join automatically.' : <>All portal members can read. Join an individual screening room to post and reply—no moderator approval is needed. Ticket buyers and people added to that screening’s mailing list join its room automatically.</>}</p>
     {error && <p role="alert">{error}</p>}
     <h3>Screening rooms</h3>
-    {active.length ? renderRooms(active) : <p>No active screening rooms yet.</p>}
-    {past.length > 0 && <details><summary>Past screening rooms</summary>{renderRooms(past)}</details>}
+    {active.length ? renderRooms(compact ? active.slice(0, 3) : active) : <p>No active screening rooms yet.</p>}
+    {!compact && past.length > 0 && <details><summary>Past screening rooms</summary>{renderRooms(past)}</details>}
     <h3>Latest threads</h3>
-    <div className="fr-list">{(data.threads || []).filter(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)).map(thread => <a className="fr-card" key={thread.id} href={thread.kind === 'post' ? `/portal/forums/${thread.forum_id}#post-${thread.id}` : `/portal/forums/${thread.forum_id}/${thread.id}`}>
+    <div className="fr-list">{(data.threads || []).filter(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)).slice(0, compact ? 3 : undefined).map(thread => <a className="fr-card" key={thread.id} href={thread.kind === 'post' ? `/portal/forums/${thread.forum_id}#post-${thread.id}` : `/portal/forums/${thread.forum_id}/${thread.id}`}>
       <div className="fr-card-name">{thread.title}</div><div className="fr-card-meta">{rooms.find(r => r.forum_id === thread.forum_id)?.event.title || 'Film Club'} · {thread.reply_count || 0} replies</div>
     </a>)}</div>
     {!(data.threads || []).some(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)) && <p>No discussions yet. Join a screening room and start a conversation.</p>}
+    {compact && <a className="film-club-all-rooms" href="/portal/forums/film-club">Explore all screening rooms →</a>}
   </section>
 }
