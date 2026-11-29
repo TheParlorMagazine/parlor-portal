@@ -99,7 +99,7 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
       {member && <FilmTicketOrders />}
       <section className={styles.recent}>
         {publicView && <h2>Film Club forum</h2>}
-        {publicView ? <p><Link href="/portal/film-club">Sign in to join the discussion</Link>. All portal members can read. Join Film Club to start threads and reply; a ticket is not required.</p> : <FilmClubDiscussions showEmpty eventId={screeningId} heading={screeningId ? 'Screening discussion' : 'Film Club forum'} />}
+        {publicView ? <p><Link href="/portal/film-club">Sign in to join the discussion</Link>. All portal members can read. Join a screening room to post and reply, with no moderator approval. Ticket buyers and screening mailing-list contacts join that room automatically.</p> : <FilmClubDiscussions showEmpty eventId={screeningId} heading={screeningId ? 'Screening discussion' : 'Film Club forum'} />}
       </section>
     </div>
   )

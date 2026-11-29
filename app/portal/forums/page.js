@@ -45,7 +45,7 @@ function List() {
               {f.description && <div className="fr-card-desc">{f.description}</div>}
               <div className="fr-card-meta">
                 <span>{f.thread_count || 0} thread{f.thread_count === 1 ? '' : 's'}</span>
-                <span>{f.member_count || 0} member{f.member_count === 1 ? '' : 's'}</span>
+                <span>{f.member_count || 0} {f.slug === 'film-club' ? 'room participant' : 'member'}{f.member_count === 1 ? '' : 's'}</span>
               </div>
             </a>
           ))}

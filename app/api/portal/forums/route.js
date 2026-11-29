@@ -51,7 +51,7 @@ export async function GET(request) {
     if (summary.member_count > 0 && summary.new_posts > 0) regular.push({
       id: summary.parent?.id || 'film-club', slug: 'film-club', name: 'Film Club',
       description: 'Screening rooms and film conversations', member_count: summary.member_count,
-      thread_count: summary.thread_count, new_posts: summary.new_posts, joined: summary.joined,
+      thread_count: summary.thread_count, new_posts: summary.new_posts,
     })
     return Response.json({ forums: regular.sort((a,b) => (b.new_posts || 0) - (a.new_posts || 0) || (b.member_count || 0) - (a.member_count || 0)) })
   } catch { return Response.json({ forums: forums.filter(f => f.slug !== 'film-club') }) }

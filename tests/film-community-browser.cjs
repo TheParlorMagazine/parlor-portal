@@ -11,10 +11,10 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
  const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message))
  await page.setContent('<style>body{margin:20px;--border:#ecd7dc;--ink:#111;--cream:#faf6f4}*{box-sizing:border-box}</style><div id="root"></div>')
  await page.evaluate(view=>{
- window.view=view;window.joined=false;window.fetch=async()=>({ok:true,json:async()=>({groups:[]})})
+ window.view=view;window.joined=false;window.joinedRooms=new Set();window.fetch=async()=>({ok:true,json:async()=>({groups:[]})})
  const image='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="800" height="450" fill="pink"/></svg>')
  const screenings=[1,2].map(n=>({event_id:'event-'+n,forum_id:'room-'+n,trailer_url:'https://youtu.be/fixture123',synopsis:'A full film synopsis.',filmmaker:'Film Director',runtime:36,event:{title:'Screening '+n,starts_at:'2099-12-0'+n+'T19:00:00Z',ends_at:'2099-12-0'+n+'T21:00:00Z',cover_image_url:image,blurb:'An upcoming documentary.'}}))
- window.filmRequest=async(url,method='GET')=>{if(method==='POST')window.joined=true;if(url.endsWith('/screenings'))return{screenings,eligible:false};return{joined:window.joined,member_count:2,new_posts:1,discussions:screenings.map(s=>({...s,discussion_active:true,commenting_open:true,forum:{thread_count:1}})),threads:[{id:'thread-1',title:'Our conversation',forum_id:'room-1',reply_count:2}]}}
+ window.filmRequest=async(url,method='GET',body)=>{if(method==='POST')window.joinedRooms.add(body.forumId);if(url.endsWith('/screenings'))return{screenings,eligible:false};return{joined:window.joined,member_count:2,new_posts:1,discussions:screenings.map(s=>({...s,joined:window.joinedRooms.has(s.forum_id),discussion_active:true,commenting_open:true,forum:{thread_count:1}})),threads:[{id:'thread-1',title:'Our conversation',forum_id:'room-1',reply_count:2}]}}
  },view)
  await page.addStyleTag({path:out.replace(/\.js$/,'.css')});await page.addScriptTag({path:out})
  if(view==='directory'){
@@ -32,7 +32,7 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
  assert.equal(await page.getByRole('button',{name:'Buy ticket'}).count(),1)
  }else{
  await page.getByRole('heading',{name:'Screening rooms',exact:true}).waitFor();await page.getByRole('link',{name:/Our conversation/}).waitFor()
- await page.getByRole('button',{name:'Join Film Club',exact:true}).click();await page.getByText('✓ You’re a Film Club member').waitFor()
+ await page.getByRole('button',{name:'Join screening room',exact:true}).first().click();await page.getByText('✓ You’re a member of this screening room').first().waitFor();assert.equal(await page.getByText('✓ You’re a Film Club member').count(),0);assert.equal(await page.getByText('✓ You’re a member of this screening room').count(),1);assert.equal(await page.getByRole('button',{name:'Join screening room',exact:true}).count(),1)
  }
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow at '+width+' '+view)
  assert.deepEqual(errors,[])

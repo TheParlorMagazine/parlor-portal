@@ -87,7 +87,7 @@ export async function POST(request) {
     const discussion = await filmClubDiscussion(db, forumId)
     if (discussion) {
       if (!filmClubDiscussionVisible(discussion)) return Response.json({ error: 'Forum not found' }, { status: 404 })
-      if (!await filmClubRole(db, forumId, user.id)) return Response.json({ error: 'Join Film Club to post.' }, { status: 403 })
+      if (!await filmClubRole(db, forumId, user.id)) return Response.json({ error: 'Join this screening room to post.' }, { status: 403 })
       if (!discussion.commenting_open) return Response.json({ error: 'Commenting is closed.' }, { status: 403 })
     } else if (!await forumRole(db, forumId, user.id)) {
       const { data: m } = await db.from('members').select('role').eq('id', user.id).maybeSingle()

@@ -6,6 +6,7 @@ async function load(file,mocks={},env={}){
   if(spec.endsWith('filmTicketPricing'))return module('lib/filmTicketPricing.js')
   if(spec.endsWith('filmTicketSettings'))return module('lib/filmTicketSettings.js')
   if(spec.endsWith('/filmTicketLifecycle')||spec==='./filmTicketLifecycle')return module('lib/filmTicketLifecycle.js')
+  if(spec.endsWith('filmRoomMembership'))return module('lib/filmRoomMembership.js')
   if(spec==='./filmTicketFees')return module('lib/filmTicketFees.js')
   if(spec.endsWith('/filmExchangeRates')||spec==='./filmExchangeRates')return module('lib/filmExchangeRates.js')
   if(spec.endsWith('/filmRevenueReport'))return module('lib/filmRevenueReport.js')
@@ -69,10 +70,10 @@ test('screening order refund targets its payment, preserves subscriptions and re
 test('paid ticket webhook validates current Stripe session and creates entitlement once through existing orders',async()=>{
  const calls=[],ticket={id:'ticket',order_id:'order',member_id:'member',event_id:'screening',payment_status:'paid',refunded_cents:0,amount_cents:799,currency:'usd'}
  const session={id:'cs_ticket',mode:'payment',payment_status:'paid',status:'complete',metadata:{kind:'film_screening_ticket',reservation_id:'reservation',userId:'member'},client_reference_id:'member',amount_total:799,currency:'usd',payment_intent:'pi_ticket',customer_details:{email:'reader@example.invalid'}}
- const db={rpc:async(name,args)=>{calls.push(name);return{data:ticket}},from:table=>({select(){return this},eq(){return this},single:async()=>({data:table==='checkout_reservations'?{id:'reservation',kind:'film_screening_ticket',member_id:'member',stripe_params:{currency:'usd',metadata:{amount_cents:'799'}}}:table==='orders'?{stripe_payment_intent:'pi_ticket'}:table==='members'?{email:'reader@example.invalid'}:{...screening,event:{title:'Documentary'}}}),update(){return this},then(resolve){resolve({})}})}
+ const db={rpc:async(name,args)=>{calls.push(name);return{data:ticket}},from:table=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:{forum_id:'screening-room'}}),upsert(value){calls.push(['enroll',value]);return this},single:async()=>({data:table==='checkout_reservations'?{id:'reservation',kind:'film_screening_ticket',member_id:'member',stripe_params:{currency:'usd',metadata:{amount_cents:'799'}}}:table==='orders'?{stripe_payment_intent:'pi_ticket'}:table==='members'?{email:'reader@example.invalid'}:{...screening,event:{title:'Documentary'}}}),update(){return this},then(resolve){resolve({})}})}
  const stripe={checkout:{sessions:{retrieve:async()=>session}},paymentIntents:{retrieve:async()=>({latest_charge:{paid:true,amount:799,amount_refunded:0}})}}
  const m=await commerce(db)
- await m.fulfillFilmTicket(stripe,{id:session.id});assert.ok(calls.includes('record_paid_film_ticket'));assert.ok(calls.includes('observe_checkout'))
+ await m.fulfillFilmTicket(stripe,{id:session.id});assert.ok(calls.includes('record_paid_film_ticket'));assert.ok(calls.includes('observe_checkout'));assert.ok(calls.some(c=>Array.isArray(c)&&c[0]==='enroll'&&c[1].forum_id==='screening-room'&&c[1].member_id==='member'))
  session.amount_total=1;await assert.rejects(()=>m.fulfillFilmTicket(stripe,{id:session.id}),/identity or amount/)
  session.payment_status='unpaid';assert.equal(await m.fulfillFilmTicket(stripe,{id:session.id}),null)
 })

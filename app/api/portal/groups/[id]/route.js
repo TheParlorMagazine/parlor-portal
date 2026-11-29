@@ -1,3 +1,5 @@
+import { filmClubDiscussion, filmClubDiscussionVisible } from '../../../../../lib/filmClubDiscussions'
+import { joinScreeningRoom } from '../../../../../lib/filmRoomMembership'
 import { requireUser, serviceClient, memberOf } from '../../../../../lib/apiAuth'
 import { forumRole, effectiveForumRole } from '../../../../../lib/forums'
 import { hasPaidAccess } from '../../../../../lib/plans'
@@ -45,6 +47,12 @@ export async function POST(request, { params }) {
   const { data: group } = await db.from('forums').select('id, name, join_policy, status').eq('id', id).single()
   if (!group || group.status !== 'active') return Response.json({ error: 'Group not available' }, { status: 404 })
   if (await forumRole(db, id, user.id)) return Response.json({ ok: true, state: 'member' })
+  const screening = await filmClubDiscussion(db, id)
+  if (screening && !screening.club_parent) {
+    if (!filmClubDiscussionVisible(screening)) return Response.json({ error: 'Screening room unavailable' }, { status: 404 })
+    await joinScreeningRoom(db, id, user.id)
+    return Response.json({ ok: true, state: 'member' })
+  }
 
   if (group.join_policy === 'paid') {
     const me = await memberOf(db, user.id)

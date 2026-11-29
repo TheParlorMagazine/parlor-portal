@@ -491,10 +491,10 @@ function Hub() {
                     <div className="hub-fsb-name">{f.name}</div>
                     {f.description && <p className="hub-fsb-description">{f.description}</p>}
                     <div className="hub-fsb-row">
-                      <span className="hub-fsb-meta">{f.member_count || 0} {(f.member_count || 0) === 1 ? 'member' : 'members'}{f.new_posts > 0 ? '' : f.thread_count ? ` · ${f.thread_count} posts` : ''}</span>
+                      <span className="hub-fsb-meta">{f.member_count || 0} {f.slug === 'film-club' ? ((f.member_count || 0) === 1 ? 'room participant' : 'room participants') : (f.member_count || 0) === 1 ? 'member' : 'members'}{f.new_posts > 0 ? '' : f.thread_count ? ` · ${f.thread_count} posts` : ''}</span>
                       <span style={{ display:'flex', alignItems:'center', gap:6 }}>
                         {f.new_posts > 0 && <span className="hub-fsb-new">{f.new_posts} new</span>}
-                        {f.joined ? <span className="hub-fsb-joined">✓ Joined</span> : <span className="hub-fsb-join">Join</span>}
+                        {f.slug === 'film-club' ? <span className="hub-fsb-join">View rooms</span> : f.joined ? <span className="hub-fsb-joined">✓ Joined</span> : <span className="hub-fsb-join">Join</span>}
                       </span>
                     </div>
                   </div>

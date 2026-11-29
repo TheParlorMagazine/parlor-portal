@@ -22,7 +22,7 @@ async function access(db, postId, userId, write = false) {
     const discussion = await filmClubDiscussion(db, post.forum_id)
     if (discussion && !filmClubDiscussionVisible(discussion)) return { error: Response.json({ error: 'Not found' }, { status: 404 }) }
     if (discussion && write) {
-      if (!await filmClubRole(db, post.forum_id, userId)) return { error: Response.json({ error: 'Join Film Club to reply.' }, { status: 403 }) }
+      if (!await filmClubRole(db, post.forum_id, userId)) return { error: Response.json({ error: 'Join this screening room to reply.' }, { status: 403 }) }
       if (!discussion.commenting_open) return { error: Response.json({ error: 'Commenting is closed.' }, { status: 403 }) }
     }
     if (!discussion && !(await forumRole(db, post.forum_id, userId))) {

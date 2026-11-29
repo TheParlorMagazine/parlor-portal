@@ -1,4 +1,4 @@
-import { filmClubRooms, filmClubParent } from '../../../../lib/filmClubCommunity'
+import { filmClubRooms } from '../../../../lib/filmClubCommunity'
 import { requireUser, serviceClient, memberOf } from '../../../../lib/apiAuth'
 import { hasPaidAccess } from '../../../../lib/plans'
 
@@ -30,14 +30,13 @@ export async function GET(request) {
   const { data: filmRooms } = await db.from('film_club_screenings').select('forum_id')
   const allFilmIds = new Set((filmRooms || []).map(r => r.forum_id))
   const visibleFilmRooms = await filmClubRooms(db)
-  const parent = await filmClubParent(db)
   const activeFilmIds = visibleFilmRooms.filter(r => r.discussion_active).map(r => r.forum_id)
-  forumIds = [...new Set([...forumIds.filter(id => !allFilmIds.has(id)), ...activeFilmIds, ...(parent ? [parent.id] : [])])]
+  forumIds = [...new Set([...forumIds.filter(id => !allFilmIds.has(id)), ...activeFilmIds])]
 
   const [postRes, blogRes, comRes, thrRes, promptRes] = await Promise.all([
     db.from('member_posts')
       .select('id, forum_id, member_id, body, image_url, video_url, link_url, link_title, link_image, created_at, members!member_posts_member_id_fkey(full_name, avatar_url, headline)')
-      .eq('status', 'live').or(['forum_id.is.null', ...[...activeFilmIds, ...(parent ? [parent.id] : [])].map(id => `forum_id.eq.${id}`)].join(','))
+      .eq('status', 'live').or(['forum_id.is.null', ...[...activeFilmIds].map(id => `forum_id.eq.${id}`)].join(','))
       .order('created_at', { ascending: false })
       .limit(20),
     db.from('member_submissions')
@@ -149,7 +148,7 @@ export async function GET(request) {
     title: t.title,
     body: excerpt(t.body),
     forum_id: t.forum_id,
-    forum_name: (allFilmIds.has(t.forum_id) || t.forum_id === parent?.id) ? 'Film Club' : (t.forums?.name || 'a forum'),
+    forum_name: (allFilmIds.has(t.forum_id)) ? 'Film Club' : (t.forums?.name || 'a forum'),
     author_name: t.members?.full_name || 'Member',
     author_avatar: t.members?.avatar_url || null,
   }))

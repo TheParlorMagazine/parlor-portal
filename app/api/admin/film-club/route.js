@@ -1,3 +1,4 @@
+import { enrollScreeningMailingList } from '../../../../lib/filmRoomMembership'
 import { memberOf, requireUser, serviceClient } from '../../../../lib/apiAuth'
 import { filmImageUrl, filmTrailerSource } from '../../../../lib/filmClubMedia'
 
@@ -109,6 +110,8 @@ export async function PATCH(request) {
     }
     const { data, error } = await db.rpc('replace_film_club_ticket_buyers', { p_event: body.eventId, p_emails: body.emails })
     if (error) return json('Could not save the confirmed ticket buyers.', 500)
+    try { await enrollScreeningMailingList(db, body.eventId, body.emails) }
+    catch { return json('Mailing list saved, but room enrollment needs a retry.', 503) }
     return Response.json({ count: data })
   }
   if (body.action === 'tickets') {

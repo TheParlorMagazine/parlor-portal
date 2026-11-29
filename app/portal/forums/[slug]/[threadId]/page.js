@@ -131,7 +131,7 @@ function Thread() {
       )}
 
       {replyError && <p role="alert">{replyError}</p>}
-      {d.forum?.film_club && !d.thread.my_role && <p><a href="/portal/forums/film-club">Join Film Club</a> to reply to this discussion.</p>}
+      {d.forum?.film_club && !d.thread.my_role && <p><a href={`/portal/forums/${d.thread.forum_id}`}>Join this screening room</a> to reply to this discussion.</p>}
       <CommentingControls key={threadId} kind="thread" id={threadId}>{closed => !closed && d.commentingOpen !== false && <div className="fr-composer">
         <textarea value={reply} onChange={e => setReply(e.target.value)} rows={3} placeholder="Write a reply…" />
         <div className="fr-composer-row">

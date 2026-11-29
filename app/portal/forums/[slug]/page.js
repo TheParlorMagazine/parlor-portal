@@ -6,6 +6,7 @@ import { createClient } from '../../../../lib/supabase'
 import { prepareImageUpload, isDuplicateUpload } from '../../../../lib/uploadImage'
 import PortalShell from '../../_components/PortalShell'
 import { THREAD_GUIDELINES } from '../../_components/PostGuidelines'
+import ScreeningRoomJoin from '../../_components/ScreeningRoomJoin'
 import FilmClubDiscussions from '../../_components/FilmClubDiscussions'
 import CommentingControls from '../../_components/CommentingControls'
 import PostsWall from '../../_components/PostsWall'
@@ -383,7 +384,7 @@ function Detail() {
 
       {/* Rich post feed — profile-style composer, media cards, and comments,
           scoped to this forum. */}
-      {f.film_club && !f.my_role && <p><a href="/portal/forums/film-club">Join Film Club</a> to post or reply.</p>}
+      {f.film_club && !f.my_role && <ScreeningRoomJoin forumId={f.id} onJoined={load} />}
       <CommentingControls key={f.id} kind="forum" id={f.id}>{closed => <PostsWall forumId={f.id} currentUserId={uid}
         postingClosed={closed || (f.film_club && f.commenting_open === false)}
         commentsClosed={Boolean(f.film_club && (closed || f.commenting_open === false))} />}</CommentingControls>
