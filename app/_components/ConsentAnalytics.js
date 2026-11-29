@@ -13,6 +13,8 @@ export default function ConsentAnalytics(){
   const id=process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''
   const adsId='AW-17582286057'
   const publicPage=!/^\/(?:admin|dashboard|auth|login|signup|logout|reset-password|forgot-password|checkout|portal)(?:\/|$)/i.test(pathname)
+  // Establish denied defaults before any effect can configure or load Google.
+  useEffect(()=>{initializeGoogleConsent(window)},[])
   useEffect(()=>{const sync=()=>window.ParlorConsent?.setPage(pathname);sync();window.addEventListener('parlor-consent-ready',sync);return()=>window.removeEventListener('parlor-consent-ready',sync)},[pathname])
   useEffect(()=>{const refresh=()=>{const accepted=window.ParlorConsent?.analytics()===true;setAllowed(accepted);if(window.__parlorGoogleConsent && consent.current!==(accepted?'granted':'denied')){consent.current=accepted?'granted':'denied';window.gtag('consent','update',{analytics_storage:consent.current,ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})}};refresh();window.addEventListener('parlor-consent-ready',refresh);window.addEventListener('parlor-consent-change',refresh);return()=>{window.removeEventListener('parlor-consent-ready',refresh);window.removeEventListener('parlor-consent-change',refresh)}},[])
   useEffect(()=>{

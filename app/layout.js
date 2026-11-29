@@ -1,5 +1,4 @@
-import Script from 'next/script'
-import { googleConsentBootstrap } from '../lib/googleConsent'
+import DevelopmentSetup from './_components/DevelopmentSetup'
 import ConsentAnalytics from './_components/ConsentAnalytics'
 import RecoveryRedirect from './_components/RecoveryRedirect'
 import CartDrawer from './_components/CartDrawer'
@@ -18,10 +17,12 @@ export const metadata = {
 }
 
 export default function RootLayout({ children }) {
+  if (process.env.NODE_ENV === 'development' && (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
+    return <html lang="en"><body><DevelopmentSetup /></body></html>
+  }
   return (
     <html lang="en">
       <head>
-        <Script id="parlor-google-consent-defaults" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: googleConsentBootstrap }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* Image hosts — open the connection early so covers/hero load sooner. */}
