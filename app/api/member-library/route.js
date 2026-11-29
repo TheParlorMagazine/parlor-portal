@@ -1,8 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-// Service-role client — needed because RLS hides unpublished (member-exclusive)
-// library items from the anon key. We only ever SELECT list-level fields here,
-// never full_text / transcript, so no paid content can leak from the list.
+// Authenticated library listing. Service access must still enforce publication
+// status: in_library selects placement, not permission to expose a draft.
 const admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -47,6 +46,7 @@ export async function GET(request) {
       .from('articles')
       .select(LIST_FIELDS)
       .eq('in_library', true)
+      .eq('published', true)
       .order('date_published', { ascending: false }),
   ])
 
@@ -54,9 +54,5 @@ export async function GET(request) {
     return Response.json({ error: (tErr || iErr).message }, { status: 500 })
   }
 
-  // Member-post articles only belong in the Library once published (community
-  // drafts and unpublished member posts never appear here).
-  const visible = (items || []).filter(a => a.media_type !== 'member_post' || a.published)
-
-  return Response.json({ themes: themes || [], items: visible })
+  return Response.json({ themes: themes || [], items: items || [] })
 }

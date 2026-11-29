@@ -9,7 +9,7 @@ export async function GET(request, { params }) {
   const db = serviceClient()
 
   const { data: item, error } = await db
-    .from('articles').select(FIELDS).eq('slug', slug).eq('in_library', true).maybeSingle()
+    .from('articles').select(FIELDS).eq('slug', slug).eq('in_library', true).eq('published', true).maybeSingle()
   if (error) return Response.json({ error: error.message }, { status: 500 })
   if (!item) return Response.json({ error: 'Not found' }, { status: 404 })
 
@@ -18,7 +18,7 @@ export async function GET(request, { params }) {
     const { data } = await db
       .from('articles')
       .select('slug, title, article_category, cover_image_url')
-      .eq('in_library', true).eq('theme', item.theme).neq('slug', slug)
+      .eq('in_library', true).eq('published', true).eq('theme', item.theme).neq('slug', slug)
       .limit(4)
     related = data || []
   }

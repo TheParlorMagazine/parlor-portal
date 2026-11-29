@@ -43,8 +43,9 @@ export async function GET(request) {
       .order('reviewed_at', { ascending: false })
       .limit(12),
     db.from('article_comments')
-      .select('id, body, created_at, article_id, member_id, members!article_comments_member_id_fkey(full_name, avatar_url), articles!article_comments_article_id_fkey(title, slug, cover_image_url, theme, date_published, author_name, author_photo_url), article_comment_likes(member_id)')
+      .select('id, body, created_at, article_id, member_id, members!article_comments_member_id_fkey(full_name, avatar_url), articles!article_comments_article_id_fkey!inner(title, slug, cover_image_url, theme, date_published, author_name, author_photo_url), article_comment_likes(member_id)')
       .eq('status', 'live')
+      .eq('articles.published', true)
       .order('created_at', { ascending: false })
       .limit(60),
     forumIds.length
