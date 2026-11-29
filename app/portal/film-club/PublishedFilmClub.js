@@ -33,7 +33,6 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
     <div className={styles.club}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>The Parlor Community</p>
           <h1>{screeningId ? (screenings?.find(s => s.event_id === screeningId)?.event.title || 'Film Club screening') : 'The Film Club'}</h1>
           {screeningId && <Link href="/portal/film-club">← All screenings</Link>}
           <p>Documentaries, conversations, and perspectives beyond the credits.</p>
