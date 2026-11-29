@@ -9,5 +9,5 @@ export default function ScreeningRoomJoin({ forumId, onJoined }) {
     catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
-  return <div><button type="button" className="fr-postbtn" disabled={busy} onClick={join}>{busy ? 'Joining…' : 'Join screening room'}</button>{error && <p role="alert">{error}</p>}</div>
+  return <div><button type="button" className="fr-postbtn" disabled={busy} onClick={join}>{busy ? 'Joining…' : 'Join'}</button>{error && <p role="alert">{error}</p>}</div>
 }

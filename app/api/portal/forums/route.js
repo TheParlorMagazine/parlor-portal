@@ -1,3 +1,4 @@
+import { syncScreeningRooms } from '../../../../lib/filmRoomMembership'
 import { filmClubRooms, filmClubSummary } from '../../../../lib/filmClubCommunity'
 import { requireUser, serviceClient, memberOf } from '../../../../lib/apiAuth'
 
@@ -6,6 +7,28 @@ export async function GET(request) {
   const user = await requireUser(request)
   if (!user) return Response.json({ error: 'Not signed in' }, { status: 401 })
   const db = serviceClient()
+  if (new URL(request.url).searchParams.get('scope') === 'mine') {
+    try {
+      const rooms = await filmClubRooms(db)
+      await syncScreeningRooms(db, user.id, rooms)
+      const { data: memberships, error: membershipError } = await db.from('forum_members').select('forum_id,role').eq('member_id', user.id)
+      if (membershipError) throw membershipError
+      const ids = (memberships || []).map(m => m.forum_id)
+      if (!ids.length) return Response.json({ forums: [] })
+      const [{ data: personalForums, error: forumError }, { data: screeningLinks, error: screeningError }] = await Promise.all([
+        db.from('forums').select('id,slug,name,description,member_count,thread_count').in('id', ids).eq('status', 'active').order('name'),
+        db.from('film_club_screenings').select('forum_id'),
+      ])
+      if (forumError || screeningError) throw forumError || screeningError
+      const allRoomIds = new Set((screeningLinks || []).map(r => r.forum_id))
+      const visibleRoomIds = new Set(rooms.map(r => r.forum_id))
+      const summary = await filmClubSummary(db, rooms.filter(r => ids.includes(r.forum_id)), user.id)
+      const roles = new Map((memberships || []).map(m => [m.forum_id,m.role]))
+      return Response.json({ forums: (personalForums || []).filter(f => f.slug !== 'film-club' && (!allRoomIds.has(f.id) || visibleRoomIds.has(f.id))).map(f => ({
+        ...f, joined: true, my_role: roles.get(f.id), film_club: allRoomIds.has(f.id), thread_count: (f.thread_count || 0) + (summary.postCounts?.[f.id] || 0),
+      })) }, { headers: { 'Cache-Control': 'private, no-store' } })
+    } catch { return Response.json({ error: 'Could not load your forums.' }, { status: 503 }) }
+  }
   const me = await memberOf(db, user.id)
 
   const [{ data: forumsData }, { data: myMemberships }] = await Promise.all([

@@ -84,7 +84,7 @@ function ProfileView() {
         const auth = { Authorization: `Bearer ${session.access_token}` }
         const res = await fetch(`/api/portal/members/${uid}`, { headers: auth })
         if (res.ok) { const d = await res.json(); setArticles(d.articles || []); setBlogPosts(d.blog_posts || []) }
-        try { const r = await fetch('/api/portal/forums', { headers: auth }); const d = await r.json(); setGroups({ loading: false, items: d.forums || [] }) } catch { setGroups({ loading: false, items: [] }) }
+        try { const r = await fetch('/api/portal/forums?scope=mine', { headers: auth }); const d = await r.json(); setGroups({ loading: false, items: d.forums || [] }) } catch { setGroups({ loading: false, items: [] }) }
       } catch { setGroups({ loading: false, items: [] }) }
     })()
   }, [ctx?.user?.id])
@@ -195,7 +195,7 @@ function ProfileView() {
           : groups.items.map(g => (
             <a key={g.id} className="pg-group" href={`/portal/forums/${g.id}`}>
               <span className="pg-group-name">{g.name}{g.my_role === 'host' ? ' · host' : ''}</span>
-              <span className="pg-group-count">{g.member_count || 0} member{g.member_count === 1 ? '' : 's'}</span>
+              <span className="pg-group-count">{g.film_club ? `${g.thread_count || 0} thread${g.thread_count === 1 ? '' : 's'}` : `${g.member_count || 0} member${g.member_count === 1 ? '' : 's'}`}</span>
             </a>
           ))}
         <a href="/portal/groups" style={{ display: 'block', textAlign: 'center', marginTop: 14, padding: '9px', border: '1px solid var(--border)', borderRadius: 8, fontFamily: "'thermal-variable', Georgia, serif", fontSize: 13, color: 'var(--ink)', textDecoration: 'none' }}>Browse forums</a>
@@ -251,7 +251,7 @@ function ProfileView() {
               : groups.items.map(g => (
                 <a key={g.id} className="pg-group" href={`/portal/forums/${g.id}`}>
                   <span className="pg-group-name">{g.name}{g.my_role === 'host' ? ' · host' : ''}</span>
-                  <span className="pg-group-count">{g.member_count || 0} member{g.member_count === 1 ? '' : 's'}</span>
+                  <span className="pg-group-count">{g.film_club ? `${g.thread_count || 0} thread${g.thread_count === 1 ? '' : 's'}` : `${g.member_count || 0} member${g.member_count === 1 ? '' : 's'}`}</span>
                 </a>
               ))}
             <a href="/portal/groups" style={{ display: 'block', textAlign: 'center', marginTop: 14, padding: '9px', border: '1px solid var(--border)', borderRadius: 8, fontFamily: "'thermal-variable', Georgia, serif", fontSize: 13, color: 'var(--ink)', textDecoration: 'none' }}>Browse forums</a>

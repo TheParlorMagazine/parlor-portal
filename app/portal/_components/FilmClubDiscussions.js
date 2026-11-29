@@ -22,12 +22,13 @@ export default function FilmClubDiscussions({ dashboard = false, showEmpty = fal
   const renderRooms = items => <div className="fr-list">{items.map(room => <div className="fr-card" key={room.forum_id}>
     <a style={{ textDecoration: 'none', color: 'inherit' }} href={`/portal/forums/${room.forum_id}`}>
       <div className="fr-card-name">{room.event.title}</div>
-      <div className="fr-card-meta">Screening room · {room.forum.thread_count || 0} {room.forum.thread_count === 1 ? 'thread' : 'threads'}{!room.commenting_open && ' · Commenting closed'}</div>
+      <div className="fr-room-count">{room.forum.thread_count || 0} {room.forum.thread_count === 1 ? 'thread' : 'threads'}</div>
+      {!room.commenting_open && <div className="fr-card-meta">Commenting closed</div>}
     </a>
-    {room.joined ? <p>✓ You’re a member of this screening room</p> : room.discussion_active && <ScreeningRoomJoin forumId={room.forum_id} onJoined={async () => setData(await filmClubRequest('/api/portal/film-club'))} />}
+    {room.joined ? <a className="fr-postbtn fr-room-enter" href={`/portal/forums/${room.forum_id}`}>Enter</a> : room.discussion_active && <ScreeningRoomJoin forumId={room.forum_id} onJoined={async () => setData(await filmClubRequest('/api/portal/film-club'))} />}
   </div>)}</div>
   return <section className={`film-club-discussions${compact ? ' film-club-discussions-compact' : ''}`} style={{ margin: compact ? 0 : '24px 0' }}>
-    <style>{forumCss + '.film-club-discussions .fr-card{text-decoration:none;color:inherit}.film-club-discussions h3{margin:24px 0 12px}.film-club-discussions p{margin:10px 0 16px}'}</style>
+    <style>{forumCss + '.film-club-discussions .fr-card{text-decoration:none;color:inherit}.film-club-discussions .fr-room-count{font-size:16px;font-weight:600;color:#7a2531;margin:8px 0 12px}.film-club-discussions .fr-room-enter{display:inline-block;text-decoration:none;color:#fff}.film-club-discussions h3{margin:24px 0 12px}.film-club-discussions p{margin:10px 0 16px}'}</style>
     <h2>{heading}</h2>
     <p>{compact ? 'Join a screening room for its discussions and updates. Ticket buyers and screening mailing-list contacts join automatically.' : <>All portal members can read. Join an individual screening room to post and reply—no moderator approval is needed. Ticket buyers and people added to that screening’s mailing list join its room automatically.</>}</p>
     {error && <p role="alert">{error}</p>}

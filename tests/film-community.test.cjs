@@ -210,3 +210,30 @@ test('bulk screening mailing lists enroll existing accounts once and preserve ro
   assert.equal(f.tables.forum_members.filter(r=>r.member_id==='second' && r.forum_id===room).length,1)
   assert.equal(f.tables.forum_members.some(r=>r.forum_id===parent),false)
 })
+
+test('profile My forums includes only actual memberships and surfaces joined screening rooms separately', async () => {
+  const m = await modules(), f = fixture({joined:true})
+  f.tables.forums.push({id:'not-joined',slug:'unjoined',name:'Other forum',status:'active'})
+  const response = await m.directory.GET(new Request('https://example.com/api/portal/forums?scope=mine'))
+  assert.equal(response.status,200)
+  const data = await response.json()
+  assert.deepEqual(data.forums.map(r=>r.id),[room])
+  assert.equal(data.forums[0].film_club,true)
+  assert.equal(data.forums[0].my_role,'member')
+  assert.equal((await (await m.directory.GET(request())).json()).forums.some(r=>r.id===room),false)
+})
+test('admin oversight alone adds no screening membership or profile room', async () => {
+  const m = await modules(), f = fixture()
+  f.tables.members[0].role='admin'
+  const data = await (await m.directory.GET(new Request('https://example.com/api/portal/forums?scope=mine'))).json()
+  assert.equal(data.forums.length,0)
+  assert.equal(f.tables.forum_members.some(r=>r.member_id==='visitor'),false)
+})
+test('screening hosts are actual room members and appear in My forums with their host role', async () => {
+  const m = await modules(), f = fixture({joined:true})
+  f.tables.forum_members.find(r=>r.member_id==='visitor').role='host'
+  const club = await (await m.club.GET(request())).json()
+  assert.equal(club.discussions[0].joined,true)
+  const profile = await (await m.directory.GET(new Request('https://example.com/api/portal/forums?scope=mine'))).json()
+  assert.equal(profile.forums[0].my_role,'host')
+})

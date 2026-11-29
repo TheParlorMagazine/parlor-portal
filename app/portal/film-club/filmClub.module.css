@@ -243,3 +243,6 @@
 .emptySchedule p { font-size:.9rem; color:#62555a; }
 @media(max-width:900px) { .catalogLayout { grid-template-columns:minmax(0,1fr); } .communitySidebar { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .catalog .eventGrid,.communitySidebar { grid-template-columns:minmax(0,1fr); } }
+
+.sidebarCard :global(.fr-room-count) { font-size:1rem; margin:8px 0 12px; }
+.sidebarCard :global(a.fr-room-enter) { color:#fff; font-size:.8rem; }
