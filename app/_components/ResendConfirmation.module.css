@@ -1,0 +1,14 @@
+.resend { margin: 20px 0; font-family: Georgia, serif; font-size: 13px; line-height: 1.6; }
+.toggle { display: block; padding: 0; border: 0; background: transparent; color: #777; font: inherit; text-align: left; cursor: pointer; }
+.toggle span { color: #7a2531; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.toggle:focus-visible { outline: 2px solid #7a2531; outline-offset: 4px; border-radius: 3px; }
+.panel { margin-top: 14px; padding: 16px; border: 1px solid #e8d4d8; border-radius: 8px; background: #fcf7f8; }
+.label { display: block; margin-bottom: 6px; color: #777; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .1em; }
+.input { display: block; width: 100%; box-sizing: border-box; min-width: 0; padding: 10px 12px; border: 1px solid #e8d4d8; border-radius: 8px; background: white; color: #0a0a0a; font: 14px Georgia, serif; }
+.input:focus { outline: 2px solid #d895a7; outline-offset: 1px; }
+.submit { display: block; width: 100%; margin-top: 12px; padding: 11px; border: 0; border-radius: 8px; background: #0a0a0a; color: white; font: 500 14px Georgia, serif; cursor: pointer; }
+.submit:disabled { opacity: .55; cursor: not-allowed; }
+.submit:focus-visible { outline: 2px solid #7a2531; outline-offset: 3px; }
+.message, .error { margin: 12px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.message { color: #555; }
+.error { color: #9a3045; }

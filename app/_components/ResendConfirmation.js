@@ -1,8 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import styles from './ResendConfirmation.module.css'
 
 export default function ResendConfirmation({ email = '', returnTo = '/' }) {
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
   const [address, setAddress] = useState(email)
   const [busy, setBusy] = useState(false)
   const [remaining, setRemaining] = useState(0)
@@ -34,17 +37,18 @@ export default function ResendConfirmation({ email = '', returnTo = '/' }) {
     finally { setBusy(false) }
   }
 
-  return <div style={{ marginTop: 16, fontSize: 13 }}>
-    <details>
-      <summary>Didn’t get the confirmation email? Resend</summary>
-      <label style={{ display: 'block', marginTop: 12 }}>Email address
-        <input type="email" autoComplete="email" value={address} onChange={event => setAddress(event.target.value)} style={{ width: '100%', padding: 10, boxSizing: 'border-box', marginTop: 6 }} />
-      </label>
-      <button type="button" onClick={resend} disabled={busy || remaining > 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim())} style={{ marginTop: 10, padding: 10 }}>
-        {busy ? 'Sending...' : remaining ? `Try again in ${remaining}s` : 'Resend confirmation email'}
+  return <div className={styles.resend}>
+    <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(value => !value)}>
+      Didn’t get the confirmation email? <span>{open ? 'Close' : 'Resend'}</span>
+    </button>
+    {open && <div id={panelId} className={styles.panel}>
+      <label className={styles.label} htmlFor={`${panelId}-email`}>Email address</label>
+      <input id={`${panelId}-email`} className={styles.input} type="email" autoComplete="email" value={address} onChange={event => setAddress(event.target.value)} />
+      <button type="button" className={styles.submit} onClick={resend} disabled={busy || remaining > 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim())}>
+        {busy ? 'Sending…' : remaining ? `Try again in ${remaining}s` : 'Resend confirmation email'}
       </button>
-      {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
-    </details>
+      {message && <p className={styles.message} role="status">{message}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+    </div>}
   </div>
 }

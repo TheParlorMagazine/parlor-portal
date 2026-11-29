@@ -191,7 +191,6 @@ function SignupForm() {
           </button>
         </form>
 
-        <ResendConfirmation email={email} returnTo={returnTo} />
         <div style={styles.footer}>
           Already have an account?{' '}
           <a href={`/login?returnTo=${encodeURIComponent(returnTo)}`} style={styles.link}>Sign in</a>
