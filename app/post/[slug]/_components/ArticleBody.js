@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import ArticleEmbed from '../../../_components/ArticleEmbed'
 import PublicAudioPlayer from './PublicAudioPlayer'
 import PublicVideoEmbed from './PublicVideoEmbed'
 import UnlockPending from './UnlockPending'
@@ -598,11 +599,7 @@ export default function ArticleBody({
           const { html } = seg.attrs
           if (!html?.trim()) return null
           return (
-            <div
-              key={i}
-              style={{ margin: '32px 0' }}
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
+            <ArticleEmbed key={i} html={html} style={{ margin: '32px 0' }} />
           )
         }
 
