@@ -114,10 +114,7 @@ function EmbedBlockView({ node, updateAttributes, selected }) {
         {html.trim() && (
           <div style={{ borderTop: '1px solid #f0f0f0', padding: '12px 16px' }}>
             <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#ccc', marginBottom: '8px' }}>Preview</div>
-            {isFullHtmlDoc(html)
-              ? <ArticleEmbed html={html} />
-              : <div dangerouslySetInnerHTML={{ __html: html }} />
-            }
+            <ArticleEmbed html={html} />
           </div>
         )}
       </div>
