@@ -2,7 +2,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),asse
 const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chromium}=require('/tmp/parlor-tour-validation/node_modules/playwright-core')
 ;(async()=>{
  const out=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'article-embed-')),'ui.js')
- await build({stdin:{resolveDir:process.cwd(),loader:'jsx',contents:`import React from 'react';import{createRoot}from'react-dom/client';import Embed from './app/_components/ArticleEmbed';createRoot(document.getElementById('root')).render(<Embed html={window.embedHtml}/>);`},outfile:out,bundle:true,jsx:'automatic',loader:{'.js':'jsx'}})
+ await build({stdin:{resolveDir:process.cwd(),loader:'jsx',contents:`import React from 'react';import{createRoot}from'react-dom/client';import Embed from './app/_components/ArticleEmbed';import{autoSizeIframe}from './lib/iframeAutoHeight';window.bindFrame=()=>autoSizeIframe(document.querySelector('iframe')); createRoot(document.getElementById('root')).render(<Embed html={window.embedHtml}/>);`},outfile:out,bundle:true,jsx:'automatic',loader:{'.js':'jsx'}})
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
  try{for(const width of [390,1440]){
   const p=await browser.newPage({viewport:{width,height:1000}})
@@ -37,5 +37,12 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
  await external.evaluate(()=>parent.postMessage({type:'embed-height',height:1400},'*'))
  await p.waitForFunction(()=>document.querySelector('iframe').style.height==='1400px')
  await p.close()
+ const late=await browser.newPage()
+ await late.route('https://embed.fixture/**',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;height:1500px"><script>parent.postMessage({type:"embed-height",height:1500},"*");addEventListener("message",e=>{if(e.source===parent&&e.data?.type==="parlor-request-height")parent.postMessage({type:"embed-height",height:1500},"*")})</script></body>'}))
+ await late.setContent('<div id="root"></div><iframe src="https://embed.fixture/early" height="500"></iframe>',{waitUntil:'load'})
+ await late.addScriptTag({path:out})
+ await late.evaluate(()=>window.bindFrame())
+ await late.waitForFunction(()=>document.querySelector('iframe').style.height==='1500px')
+ await late.close()
  console.log('PASS article embed expands, shrinks, responds to viewport and validates resize messages on mobile/desktop') }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
