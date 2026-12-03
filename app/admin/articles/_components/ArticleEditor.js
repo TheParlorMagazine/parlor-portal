@@ -570,12 +570,13 @@ function PostStat({ label, value, mono }) {
 
 // ── Cover Image Picker ─────────────────────────────────────
 
-function CoverImagePicker({ value, onChange, folder = 'covers', addLabel = '+ Add cover image' }) {
+export function CoverImagePicker({ value, onChange, folder = 'covers', addLabel = '+ Add cover image' }) {
   const supabase = createClient()
   const [open, setOpen] = useState(false)
   const [urlMode, setUrlMode] = useState(false)
   const [urlDraft, setUrlDraft] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
   const [showLibrary, setShowLibrary] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const fileRef = useRef(null)
@@ -597,27 +598,34 @@ function CoverImagePicker({ value, onChange, folder = 'covers', addLabel = '+ Ad
   }, [])
 
   async function uploadFile(file) {
-    if (!file || !file.type.startsWith('image/')) return
+    if (!file || uploading) return
+    if (!file.type.startsWith('image/')) { setUploadError('Please choose an image file.'); return }
     if (isDuplicateUpload(dedupeRef, file)) return
     setUploading(true)
+    setUploadError('')
     setOpen(false)
-    const { file: up, ext, contentType } = await prepareImageUpload(file)
-    const storagePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-    const { error } = await supabase.storage.from('Media').upload(storagePath, up, {
-      cacheControl: '31536000', contentType,
-    })
-    if (!error) {
+    try {
+      const { file: up, ext, contentType } = await prepareImageUpload(file)
+      const storagePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+      const { error } = await supabase.storage.from('Media').upload(storagePath, up, {
+        cacheControl: '31536000', contentType,
+      })
+      if (error) throw error
       const { data: { publicUrl } } = supabase.storage.from('Media').getPublicUrl(storagePath)
       onChange(publicUrl)
+    } catch (error) {
+      dedupeRef.current = null
+      setUploadError(error?.message ? `Upload failed: ${error.message}` : 'Upload failed. Please try again.')
+    } finally {
+      setUploading(false)
     }
-    setUploading(false)
   }
 
   async function handleFile(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    await uploadFile(file)
-    e.target.value = ''
+    const input = e.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (file) await uploadFile(file)
   }
 
   function handleDrop(e) {
@@ -642,10 +650,9 @@ function CoverImagePicker({ value, onChange, folder = 'covers', addLabel = '+ Ad
 
   const Menu = () => (
     <div style={menuStyle}>
-      <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
       {!urlMode ? (
         <>
-          <button type="button" onMouseDown={e => { e.preventDefault(); fileRef.current?.click(); setOpen(false) }} style={menuItemStyle}>
+          <button type="button" onClick={() => { fileRef.current?.click(); setOpen(false) }} style={menuItemStyle}>
             Upload image
           </button>
           <button type="button" onClick={e => { e.preventDefault(); setUrlMode(true) }} style={{ ...menuItemStyle, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
@@ -688,6 +695,8 @@ function CoverImagePicker({ value, onChange, folder = 'covers', addLabel = '+ Ad
 
   return (
     <>
+      <input ref={fileRef} type="file" accept="image/*" aria-label="Upload cover image" onChange={handleFile} style={{ display: 'none' }} />
+      {uploadError && <p role="alert" style={{ color: '#f2b8c6', fontSize: 12, margin: '0 0 8px' }}>{uploadError}</p>}
       {value ? (
         <div
           onDragOver={e => { e.preventDefault(); setDragOver(true) }}
