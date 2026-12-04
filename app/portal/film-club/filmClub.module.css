@@ -252,3 +252,4 @@
 .screeningBody p { line-height:1.65; }
 .screeningDate { font-weight:700; color:#78394e; }
 .synopsis { white-space:pre-line; }
+.eventLink { display:inline-block; margin-top:14px; text-decoration:underline; text-underline-offset:3px; }

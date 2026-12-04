@@ -5,7 +5,7 @@ import { EASTERN_TIME_ZONE } from '../../../../lib/easternTime'
 import FilmTicketPurchase from '../../../_components/FilmTicketPurchase'
 
 import { useEffect, useState, useMemo, useCallback } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import { createClient } from '../../../../lib/supabase'
 import PortalShell from '../../_components/PortalShell'
 import { evCss } from '../evCss'
@@ -22,7 +22,6 @@ function fmtWhen(iso) {
 
 function Detail() {
   const { id } = useParams()
-  const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const [d, setD] = useState({ loading: true, event: null, my_status: null })
   const [busy, setBusy] = useState(false)
@@ -39,10 +38,6 @@ function Detail() {
       const res = await fetch(`/api/portal/events/${id}`, { headers: await auth() })
       if (!res.ok) { setD({ loading: false, event: null, my_status: null }); return }
       const j = await res.json()
-      if (j.film_club_discussion !== undefined && j.event?.is_public && j.event.status === 'published') {
-        router.replace(`/portal/film-club/${id}${window.location.search}${window.location.hash}`)
-        return
-      }
       setD({ loading: false, ...j })
       if (j.can_manage && j.film_club_discussion === undefined) {
         const response = await fetch(`/api/portal/events/${id}/attendees`, { headers: await auth() })
@@ -50,7 +45,7 @@ function Detail() {
         else setError('Could not load attendees.')
       }
     } catch { setD({ loading: false, event: null, my_status: null }) }
-  }, [id, auth, router])
+  }, [id, auth])
   useEffect(() => { load() }, [load])
 
   async function action(method, body, endpoint = 'rsvp') {
