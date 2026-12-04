@@ -7,6 +7,7 @@ import FilmTicketPurchase from '../../../_components/FilmTicketPurchase'
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { useParams } from 'next/navigation'
 import { createClient } from '../../../../lib/supabase'
+import FilmClubDiscussions from '../../_components/FilmClubDiscussions'
 import PortalShell from '../../_components/PortalShell'
 import { evCss } from '../evCss'
 import { confirmDialog } from '../../../../lib/confirmDialog'
@@ -94,9 +95,16 @@ function Detail() {
 
       {e.description && <div className="ev-desc">{e.description}</div>}
 
-      <div className="ev-cta">
-        {d.film_club_discussion && <a className="ev-btn ghost" href={`/portal/forums/${e.forum_id}`}>Film Club discussion →</a>}
-        {d.film_club_discussion !== undefined ? <FilmTicketPurchase eventId={id} /> : going ? (
+      <div className={d.film_club_discussion ? 'ev-cta ev-screening-actions' : 'ev-cta'}>
+        {d.film_club_discussion !== undefined ? (
+          <>
+            <FilmTicketPurchase eventId={id} />
+            {d.film_club_discussion && <section className="ev-screening-discussion" aria-label="Film Club discussion">
+              <a className="ev-btn ghost" href={`/portal/forums/${e.forum_id}`}>Film Club discussion →</a>
+              <FilmClubDiscussions compact showEmpty threadsOnly eventId={id} />
+            </section>}
+          </>
+        ) : going ? (
           <>
             <span className="ev-btn going">{host ? 'Host/admin access · no RSVP needed' : '✓ You’re going'}</span>
             <a className="ev-btn ghost" href={`/api/portal/events/${id}/ics`}>Add to calendar</a>

@@ -5,7 +5,7 @@ import { filmClubRequest } from '../../../lib/filmClubRequest'
 import ScreeningRoomJoin from './ScreeningRoomJoin'
 import { forumCss } from '../forums/forumCss'
 
-export default function FilmClubDiscussions({ dashboard = false, showEmpty = false, eventId = null, heading = 'Film Club', compact = false }) {
+export default function FilmClubDiscussions({ dashboard = false, showEmpty = false, eventId = null, heading = 'Film Club', compact = false, threadsOnly = false }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -29,17 +29,19 @@ export default function FilmClubDiscussions({ dashboard = false, showEmpty = fal
   </div>)}</div>
   return <section className={`film-club-discussions${compact ? ' film-club-discussions-compact' : ''}`} style={{ margin: compact ? 0 : '24px 0' }}>
     <style>{forumCss + '.film-club-discussions .fr-card{text-decoration:none;color:inherit}.film-club-discussions .fr-room-card{display:flex;align-items:center;justify-content:space-between;gap:14px}.film-club-discussions .fr-room-info{flex:1;min-width:0;overflow-wrap:anywhere}.film-club-discussions .fr-room-actions{flex-shrink:0}.film-club-discussions .fr-room-actions .fr-postbtn{margin:0;white-space:nowrap}.film-club-discussions .fr-room-count{font-size:12px;font-weight:400;color:#777;margin:4px 0 0}.film-club-discussions .fr-room-enter{display:inline-block;text-decoration:none;color:#fff}.film-club-discussions h3{margin:24px 0 12px}.film-club-discussions p{margin:10px 0 16px}'}</style>
+    {!threadsOnly && <>
     <h2>{heading}</h2>
     <p>{compact ? 'Join a screening room for its discussions and updates. Ticket buyers and screening mailing-list contacts join automatically.' : <>All portal members can read. Join an individual screening room to post and reply—no moderator approval is needed. Ticket buyers and people added to that screening’s mailing list join its room automatically.</>}</p>
     {error && <p role="alert">{error}</p>}
     <h3>Screening rooms</h3>
     {active.length ? renderRooms(compact ? active.slice(0, 3) : active) : <p>No active screening rooms yet.</p>}
     {(!compact || eventId) && past.length > 0 && <details><summary>Past screening rooms</summary>{renderRooms(past)}</details>}
+    </>}
     <h3>Latest threads</h3>
     <div className="fr-list">{(data.threads || []).filter(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)).slice(0, compact ? 3 : undefined).map(thread => <a className="fr-card" key={thread.id} href={thread.kind === 'post' ? `/portal/forums/${thread.forum_id}#post-${thread.id}` : `/portal/forums/${thread.forum_id}/${thread.id}`}>
       <div className="fr-card-name">{thread.title}</div><div className="fr-card-meta">{rooms.find(r => r.forum_id === thread.forum_id)?.event.title || 'Film Club'} · {thread.reply_count || 0} replies</div>
     </a>)}</div>
-    {!(data.threads || []).some(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)) && <p>No discussions yet. Join a screening room and start a conversation.</p>}
-    {compact && <a className="film-club-all-rooms" href="/portal/forums/film-club">Explore all screening rooms →</a>}
+    {!(data.threads || []).some(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)) && <p>{threadsOnly ? 'No discussions yet. Join the screening room and start a conversation.' : 'No discussions yet. Join a screening room and start a conversation.'}</p>}
+    {compact && !threadsOnly && <a className="film-club-all-rooms" href="/portal/forums/film-club">Explore all screening rooms →</a>}
   </section>
 }
