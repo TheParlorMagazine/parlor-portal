@@ -114,7 +114,6 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
                     {screening.format && <div><dt>Format</dt><dd>{screening.format === 'flex' ? 'Flex viewing' : 'Live screening'}</dd></div>}
                     {screening.viewing_start && <div><dt>Viewing window</dt><dd>{screeningWhen(screening.viewing_start)}{screening.viewing_end && <> – {screeningWhen(screening.viewing_end)}</>}</dd></div>}
                   </dl>
-                  <Link className={styles.eventLink} href={`/portal/events/${id}`}>View event page →</Link>
                 </section>
                 {screening.qa && <section><h3>Post-screening Q&amp;A</h3><p>{screening.qa}</p></section>}
               </div>
