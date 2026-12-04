@@ -24,7 +24,7 @@ export const evCss = `
   .ev-empty { border:1px solid var(--border); border-radius:12px; background:var(--cream); padding:32px; text-align:center; color:var(--muted); font-size:13.5px; line-height:1.6; }
 
   /* Detail */
-  .ev-hero { width:100%; aspect-ratio:16/6; object-fit:cover; border-radius:14px; margin-bottom:20px; background:#f2ece4; }
+  .ev-hero { display:block; width:100%; height:auto; border-radius:14px; margin-bottom:20px; background:#f2ece4; }
   .ev-d-title { font-family:'thermal-variable', Georgia, serif; font-size:30px; font-weight:500; line-height:1.15; margin:0 0 10px; }
   .ev-meta-grid { display:flex; flex-wrap:wrap; gap:22px; margin-bottom:20px; }
   .ev-meta { }
