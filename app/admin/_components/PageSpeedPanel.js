@@ -1,5 +1,7 @@
 'use client'
 
+import { easternDateTime } from '../../../lib/easternTime'
+
 import { useEffect, useState } from 'react'
 
 const font = "'Source Serif 4', Georgia, serif"
@@ -75,7 +77,7 @@ export default function PageSpeedPanel({ supabase, initialReport = null, onRepor
     {report && <div style={{ marginTop: 20 }}>
       <div style={{ fontSize: 13, color: '#777', marginBottom: 14 }}>
         <strong>{report.strategy === 'mobile' ? 'Mobile' : 'Desktop'} report</strong> · {report.url}<br />
-        Audited {new Date(report.auditedAt).toLocaleString()} · cached for up to one hour
+        Audited {easternDateTime(report.auditedAt)} · cached for up to one hour
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 10 }}>
         {report.categories.map(category => <div key={category.id} style={{ background: '#faf8f8', borderRadius: 8, padding: 14 }}>

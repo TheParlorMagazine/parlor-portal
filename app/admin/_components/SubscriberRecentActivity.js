@@ -1,7 +1,9 @@
 'use client'
+
+import { easternDateTime } from '../../../lib/easternTime'
 import { useEffect,useState } from 'react'
 const label={page_view:'Page visited',click:'Site click','email.opened':'Email opened','email.clicked':'Email link clicked','email.delivered':'Email delivered','email.bounced':'Email bounced','email.failed':'Email failed','email.complained':'Email spam complaint',profile_changed:'Profile updated',subscription_changed:'Subscription updated',subscribed:'Newsletter enabled',unsubscribed:'Newsletter disabled',shop_order:'Shop order',article_purchase:'Article purchased'}
-const date=value=>new Date(value).toLocaleString()
+const date=value=>easternDateTime(value)
 function detail(event){
   const d=event.detail || {}
   if(event.kind==='shop_order'){

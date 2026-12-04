@@ -3,6 +3,7 @@ async function load(path, mocks) {
   const context = vm.createContext({ console, Date, Intl, process: { env: {} } })
   const module = new vm.SourceTextModule(fs.readFileSync(path, 'utf8'), { context })
   await module.link(name => {
+    if (name === './easternTime') return new vm.SourceTextModule(fs.readFileSync('lib/easternTime.js', 'utf8'), { context })
     const values = name === './filmTicketCommerce' ? { deliverFilmTicketReminders: async () => ({ sent: 0, failed: 0 }) } : mocks[name]; assert.ok(values, `Unexpected dependency ${name}`)
     return new vm.SyntheticModule(Object.keys(values), function () { for (const [key,value] of Object.entries(values)) this.setExport(key,value) }, { context })
   })
@@ -37,7 +38,7 @@ test('Film Club queues preserve recipient, discussion links and stable delivery 
   assert.equal(sent[0].vars.forumUrl, 'https://theparlormagazine.com/portal/forums/discussion')
   assert.equal((await api.deliverFilmClubReminderEmails(q.db)).sent, 1)
   assert.equal(sent[1].idempotencyKey, 'film-club-reminder/delivery')
-  assert.match(sent[1].vars.eventWhen, /UTC/)
+  assert.match(sent[1].vars.eventWhen, /2:00 PM ET/)
   assert.equal(q.updates[1].table, 'film_club_reminder_deliveries')
 })
 test('disabled or failed Film Club emails remain unsent and missing reminder setup is explicit', async () => {

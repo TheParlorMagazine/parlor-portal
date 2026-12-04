@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../../../lib/easternTime'
+
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '../../../../lib/supabase'
@@ -22,7 +24,7 @@ function EventGroup({ label, events, top }) {
   if (!events.length) return null
   const fmt = iso => {
     const d = new Date(iso); if (isNaN(d)) return ''
-    const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined
+    const tz = EASTERN_TIME_ZONE
     const date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz })
     const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'shortGeneric', timeZone: tz })
     return `${date} · ${time}`

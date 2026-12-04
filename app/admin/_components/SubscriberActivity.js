@@ -1,6 +1,8 @@
 'use client'
+
+import { easternDateTime } from '../../../lib/easternTime'
 import { useEffect,useState } from 'react'
-const date=value=>value?new Date(value).toLocaleString():'—'
+const date=value=>value?easternDateTime(value):'—'
 export default function SubscriberActivity({campaignId,supabase,unsubscribes=false}) {
   const [filter,setFilter]=useState('all'),[offset,setOffset]=useState(0),[data,setData]=useState(null),[error,setError]=useState(''),[revision,setRevision]=useState(0)
   useEffect(()=>{

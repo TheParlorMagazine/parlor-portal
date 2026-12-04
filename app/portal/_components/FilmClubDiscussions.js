@@ -34,7 +34,7 @@ export default function FilmClubDiscussions({ dashboard = false, showEmpty = fal
     {error && <p role="alert">{error}</p>}
     <h3>Screening rooms</h3>
     {active.length ? renderRooms(compact ? active.slice(0, 3) : active) : <p>No active screening rooms yet.</p>}
-    {!compact && past.length > 0 && <details><summary>Past screening rooms</summary>{renderRooms(past)}</details>}
+    {(!compact || eventId) && past.length > 0 && <details><summary>Past screening rooms</summary>{renderRooms(past)}</details>}
     <h3>Latest threads</h3>
     <div className="fr-list">{(data.threads || []).filter(t => !eventId || rooms.some(r => r.forum_id === t.forum_id)).slice(0, compact ? 3 : undefined).map(thread => <a className="fr-card" key={thread.id} href={thread.kind === 'post' ? `/portal/forums/${thread.forum_id}#post-${thread.id}` : `/portal/forums/${thread.forum_id}/${thread.id}`}>
       <div className="fr-card-name">{thread.title}</div><div className="fr-card-meta">{rooms.find(r => r.forum_id === thread.forum_id)?.event.title || 'Film Club'} · {thread.reply_count || 0} replies</div>

@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../../lib/easternTime'
+
 import { useState, useEffect } from 'react'
 
 const ff = "'Source Serif 4', Georgia, serif"
@@ -95,7 +97,7 @@ const SEGMENT_LABEL = Object.fromEntries(SEGMENTS)
 
 function fmtWhen(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: EASTERN_TIME_ZONE }) + ' · ' + new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' })
 }
 
 function CreateBroadcastModal({ token, onClose, onCreated }) {

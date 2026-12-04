@@ -1,4 +1,6 @@
 'use client'
+
+import { easternDateTime } from '../../../lib/easternTime'
 import {useEffect,useState} from 'react'
 import {filmClubRequest} from '../../../lib/filmClubRequest'
 import {filmMoney} from '../../../lib/filmTicketPricing'
@@ -38,7 +40,7 @@ export default function FilmRevenueDashboard({revision=0,renderScreening}){
    <div className={styles.revenuePanelHeader}><h3>Screenings <span>{data.screenings}</span></h3><div className={styles.reportFilters}><label className={styles.reportSearch}>Find a screening<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search screenings…"/></label><div className={styles.reportTimeframe} role="group" aria-label="Screening timeframe">{[['all','All screenings'],['upcoming','Current and upcoming'],['past','Past screenings']].map(([key,label])=><button key={key} aria-label={label} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{key==='all'?'All':key==='past'?'Past':'Upcoming'}</button>)}</div></div></div>
    <div className={styles.revenueList}>
     {rows.map(({screening:s,totals:t})=><details key={`screening-revenue:${s.event_id}`} className={styles.revenueItem}>
-     <summary><span className={styles.revenueTitle}><strong>{s.event?.title || 'Untitled screening'}</strong><small>{s.event?.starts_at?new Date(s.event.starts_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Date TBA'} · {s.event?.status}{s.currency!=='usd'?` · ${s.currency.toUpperCase()} converted to USD`:''}</small></span><span className={styles.revenueRowNumbers}><strong>{money(t.net)} <small>USD net</small></strong><small>{s.host_share_eligibility==='yes'?`${s.host_share_percent}% share · ${money(t.hostShare)} included`:s.host_share_eligibility==='no'?'No revenue share':'Share not configured'}</small></span></summary>
+     <summary><span className={styles.revenueTitle}><strong>{s.event?.title || 'Untitled screening'}</strong><small>{s.event?.starts_at?easternDateTime(s.event.starts_at):'Date TBA'} · {s.event?.status}{s.currency!=='usd'?` · ${s.currency.toUpperCase()} converted to USD`:''}</small></span><span className={styles.revenueRowNumbers}><strong>{money(t.net)} <small>USD net</small></strong><small>{s.host_share_eligibility==='yes'?`${s.host_share_percent}% share · ${money(t.hostShare)} included`:s.host_share_eligibility==='no'?'No revenue share':'Share not configured'}</small></span></summary>
      <div className={styles.revenueDetail}>
       <dl className={styles.costs}><div><dt>Net revenue (USD)</dt><dd>{money(t.net)}</dd></div><div><dt>Included revenue share</dt><dd>{money(t.hostShare)}</dd></div><div><dt>Stripe processing fees</dt><dd>{money(t.stripeFees)}</dd></div><div><dt>Provider ticket costs</dt><dd>{money(t.acquisition)}</dd></div><div><dt>Other expenses</dt><dd>{money(t.other)}</dd></div>{(t.refunds>0||t.disputed>0)&&<div><dt>Refund/dispute adjustments</dt><dd>{money((t.refunds || 0)+(t.disputed || 0))}</dd></div>}</dl>
       {t.net==null&&<p>Complete the provider sales report and ticket costs. Payment fees and currency conversion appear when available.</p>}

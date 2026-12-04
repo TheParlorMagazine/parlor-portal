@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../../lib/easternTime'
+
 import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '../../../lib/supabase'
 import PortalShell from '../_components/PortalShell'
@@ -8,7 +10,7 @@ import { evCss } from './evCss'
 function dateParts(iso) {
   const d = new Date(iso)
   if (isNaN(d.getTime())) return { m: '', d: '', t: '' }
-  const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined
+  const tz = EASTERN_TIME_ZONE
   return {
     m: d.toLocaleDateString('en-US', { month: 'short', timeZone: tz }),
     d: d.toLocaleDateString('en-US', { day: 'numeric', timeZone: tz }),

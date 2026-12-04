@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../lib/easternTime'
+
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '../../lib/supabase'
 import PortalShell, { usePortal, ROLE_LABELS } from './_components/PortalShell'
@@ -345,12 +347,12 @@ function Hub() {
             {nextEvent.cover_image_url
               ? <img className="hub-event-cover" src={nextEvent.cover_image_url} alt="" />
               : (() => { const dt = nextEvent.starts_at ? new Date(nextEvent.starts_at) : null; return (
-                  <div className="hub-event-date">{dt ? <><span className="m">{dt.toLocaleDateString('en-US', { month: 'short' })}</span><span className="d">{dt.getDate()}</span></> : <span className="m">TBA</span>}</div>
+                  <div className="hub-event-date">{dt ? <><span className="m">{dt.toLocaleDateString('en-US', { month: 'short', timeZone: EASTERN_TIME_ZONE })}</span><span className="d">{dt.toLocaleDateString('en-US', { day: 'numeric', timeZone: EASTERN_TIME_ZONE })}</span></> : <span className="m">TBA</span>}</div>
                 ) })()}
             <div className="hub-event-body">
               <div className="hub-label">Next event{nextEvent.my_status === 'going' ? ' · ✓ Going' : ''}</div>
               <div className="hub-event-title">{nextEvent.title}</div>
-              <div className="hub-event-meta">{nextEvent.starts_at ? new Date(nextEvent.starts_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + new Date(nextEvent.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''}{nextEvent.going_count ? ` · ${nextEvent.going_count} going` : ''}</div>
+              <div className="hub-event-meta">{nextEvent.starts_at ? new Date(nextEvent.starts_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) + ' · ' + new Date(nextEvent.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' }) : ''}{nextEvent.going_count ? ` · ${nextEvent.going_count} going` : ''}</div>
               <div className="hub-cta">{nextEvent.my_status === 'going' ? 'View details ›' : 'RSVP ›'}</div>
             </div>
           </a>

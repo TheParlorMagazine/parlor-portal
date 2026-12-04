@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../../../lib/easternTime'
+
 import FilmTicketPurchase from '../../../_components/FilmTicketPurchase'
 
 import { useEffect, useState, useMemo, useCallback } from 'react'
@@ -12,7 +14,7 @@ import { confirmDialog } from '../../../../lib/confirmDialog'
 const LOC = { virtual: 'Online', in_person: 'In person', hybrid: 'Hybrid' }
 function fmtWhen(iso) {
   const d = new Date(iso); if (isNaN(d.getTime())) return 'TBA'
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const tz = EASTERN_TIME_ZONE
   const date = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: tz })
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'shortGeneric', timeZone: tz })
   return `${date} · ${time}`

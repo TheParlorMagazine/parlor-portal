@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../lib/easternTime'
+
 export default function FeaturedEvents({ events = [], hasMore = false }) {
   if (!events.length) return null
   events = events.slice(0, 3)
@@ -43,8 +45,8 @@ export default function FeaturedEvents({ events = [], hasMore = false }) {
             {events.map(ev => {
               const d = ev.starts_at ? new Date(ev.starts_at) : null
               const valid = d && !isNaN(d)
-              const dateStr = valid ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''
-              const timeStr = valid ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''
+              const dateStr = valid ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) : ''
+              const timeStr = valid ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' }) : ''
               const loc = ev.location_type === 'in_person' ? (ev.location || 'In person') : ev.location_type === 'hybrid' ? 'Hybrid' : 'Online'
               return (
                 <article key={ev.id} className="event-card">

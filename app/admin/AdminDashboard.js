@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../lib/easternTime'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '../../lib/supabase'
 import { usePathname, useRouter } from 'next/navigation'
@@ -62,8 +64,8 @@ function fmtDate(iso) {
 function fmtDateTime(iso) {
   if (!iso) return '—'
   const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) +
-    ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) +
+    ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' })
 }
 function timeAgo(iso) {
   if (!iso) return ''

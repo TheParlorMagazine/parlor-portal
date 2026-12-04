@@ -1,7 +1,9 @@
 'use client'
+
+import { EASTERN_TIME_ZONE, easternDateTime } from '../../../lib/easternTime'
 import { useEffect,useRef,useState } from 'react'
 const ff="'Source Serif 4', Georgia, serif"
-const stamp=value=>new Date(value).toLocaleTimeString()
+const stamp=value=>new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' })
 const locationLabel=s=>[s.city,s.region,s.country].filter(Boolean).join(', ') || 'Location unavailable'
 const identity=s=>s.is_member?(s.full_name || s.email || 'Signed-in member'):'Unidentified user'
 const pageLabel=path=>path==='/'?'Home':path || 'Unknown page'
@@ -67,7 +69,7 @@ export default function LiveVisitors({supabase,onCount}){
           <button type="button" onClick={()=>setSelected(null)} style={{font:'inherit',color:'#7A263A',border:0,background:'none',padding:0,cursor:'pointer'}}>← All sessions</button>
           <h3>{identity(current)}</h3>
           {current.email && <p>{current.email}</p>}
-          <dl style={{fontSize:13,lineHeight:1.7,overflowWrap:'anywhere'}}><dt>Current page</dt><dd>{pageLabel(current.current_page)}</dd><dt>Approximate location</dt><dd>{locationLabel(current)}</dd><dt>Device</dt><dd>{current.device_type}</dd><dt>Session started</dt><dd>{new Date(current.first_seen).toLocaleString()}</dd><dt>Last seen</dt><dd>{new Date(current.last_seen).toLocaleString()}</dd></dl>
+          <dl style={{fontSize:13,lineHeight:1.7,overflowWrap:'anywhere'}}><dt>Current page</dt><dd>{pageLabel(current.current_page)}</dd><dt>Approximate location</dt><dd>{locationLabel(current)}</dd><dt>Device</dt><dd>{current.device_type}</dd><dt>Session started</dt><dd>{easternDateTime(current.first_seen)}</dd><dt>Last seen</dt><dd>{easternDateTime(current.last_seen)}</dd></dl>
           <h4 style={{fontSize:14}}>Recent pages in this session</h4>
           {(current.recent_pages || []).slice().reverse().map((p,i)=><div key={i} style={{padding:'7px 0',fontSize:12,borderTop:'1px solid #f2f2f2',overflowWrap:'anywhere'}}>{pageLabel(p.path)} <span style={{color:'#888'}}>· {stamp(p.at)}</span></div>)}
         </section>}

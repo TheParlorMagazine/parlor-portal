@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../../lib/easternTime'
+
 import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '../../../lib/supabase'
 import PortalShell from '../_components/PortalShell'
@@ -12,7 +14,7 @@ function Cover({ src, title }) {
 function fmtMeet(iso) {
   if (!iso) return null
   const d = new Date(iso); if (isNaN(d.getTime())) return null
-  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' })
 }
 
 const mutedStyle = { color: 'var(--muted)' }

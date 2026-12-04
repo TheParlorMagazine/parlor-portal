@@ -9,6 +9,24 @@ import { usePortal } from '../_components/PortalShell'
 import { screeningSchedule, screeningWhen } from '../../../lib/filmScreeningSchedule'
 import styles from './filmClub.module.css'
 
+function FilmClubSidebar({ member, publicView, eventId, children }) {
+  return (
+    <aside className={eventId ? styles.stack : styles.communitySidebar} aria-label="Screening resources">
+      {children}
+      {member && <section className={styles.sidebarCard}><FilmTicketOrders /></section>}
+      <section className={styles.sidebarCard}>
+        {publicView ? (
+          <>
+            <h2>Film conversations</h2>
+            <p>Join a screening room to discuss the films and receive its updates.</p>
+            <Link href="/portal/film-club">Sign in to explore rooms →</Link>
+          </>
+        ) : <FilmClubDiscussions compact showEmpty eventId={eventId} heading="Film conversations" />}
+      </section>
+    </aside>
+  )
+}
+
 export default function PublishedFilmClub({ publicView = false, screeningId = null }) {
   const [screenings, setScreenings] = useState(null)
   const [returned, setReturned] = useState(false)
@@ -65,12 +83,7 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
           </Link>)}
           </div>
         </section>
-        <aside className={styles.communitySidebar} aria-label="Your tickets and discussions">
-          {member && <section className={styles.sidebarCard}><FilmTicketOrders /></section>}
-          <section className={styles.sidebarCard}>
-            {publicView ? <><h2>Film conversations</h2><p>Join a screening room to discuss the films and receive its updates.</p><Link href="/portal/film-club">Sign in to explore rooms →</Link></> : <FilmClubDiscussions compact showEmpty heading="Film conversations" />}
-          </section>
-        </aside>
+        <FilmClubSidebar member={member} publicView={publicView} />
         </div>
       </>}
       {screeningId && screenings && !screenings.some(s => s.event_id === screeningId) && <p>Screening not found.</p>}
@@ -84,34 +97,39 @@ export default function PublishedFilmClub({ publicView = false, screeningId = nu
                 <h2>{event.title}</h2>
                 {event.blurb && <p>{event.blurb}</p>}
               </div>
-              <div className={styles.cardBody}>
-                {event.starts_at && <p>{new Date(event.starts_at).toLocaleString()}</p>}
-                {(screening.synopsis || event.description) && <p>{screening.synopsis || event.description}</p>}
-                {screening.filmmaker && <p>Filmmaker: {screening.filmmaker}</p>}
-                {(screening.runtime || screening.language) && <p>{screening.runtime ? `${screening.runtime} minutes · ` : ''}{screening.language}{screening.subtitles ? ` · Subtitles: ${screening.subtitles}` : ''}</p>}
-                {screening.format && <p>Format: {screening.format === 'flex' ? 'Flex viewing' : 'Live screening'}</p>}
-                {screening.viewing_start && <p>Viewing window: {new Date(screening.viewing_start).toLocaleString()}{screening.viewing_end ? ` – ${new Date(screening.viewing_end).toLocaleString()}` : ''}</p>}
-                {screening.qa && <p>Q&amp;A: {screening.qa}</p>}
-                <div className={styles.actions}>
-                  <Link href={`/portal/events/${id}`}>Screening details</Link>
-                  <FilmTicketPurchase screening={screening} eligible={eligible} />
+              <div className={styles.screeningBody}>
+                {event.starts_at && <time className={styles.screeningDate} dateTime={event.starts_at}>{screeningWhen(event.starts_at)}</time>}
+                <FilmTicketPurchase screening={screening} eligible={eligible} />
+                {(screening.synopsis || event.description) && <section>
+                  <h3>About the film</h3>
+                  <p className={styles.synopsis}>{screening.synopsis || event.description}</p>
+                </section>}
+                <section>
+                  <h3>Screening details</h3>
+                  <dl className={styles.details}>
+                    {screening.filmmaker && <div><dt>Filmmaker</dt><dd>{screening.filmmaker}</dd></div>}
+                    {screening.runtime && <div><dt>Runtime</dt><dd>{screening.runtime} minutes</dd></div>}
+                    {screening.language && <div><dt>Language</dt><dd>{screening.language}</dd></div>}
+                    {screening.subtitles && <div><dt>Subtitles</dt><dd>{screening.subtitles}</dd></div>}
+                    {screening.format && <div><dt>Format</dt><dd>{screening.format === 'flex' ? 'Flex viewing' : 'Live screening'}</dd></div>}
+                    {screening.viewing_start && <div><dt>Viewing window</dt><dd>{screeningWhen(screening.viewing_start)}{screening.viewing_end && <> – {screeningWhen(screening.viewing_end)}</>}</dd></div>}
+                  </dl>
+                  <Link className={styles.eventLink} href={`/portal/events/${id}`}>View event page →</Link>
+                </section>
+                {screening.qa && <section><h3>Post-screening Q&amp;A</h3><p>{screening.qa}</p></section>}
+              </div>
+            </section>
+            <FilmClubSidebar member={member} publicView={publicView} eventId={id}>
+              <section className={styles.card}>
+                <h2>Trailer</h2>
+                <div className={styles.trailerPlayer}>
+                  <FilmTrailer src={getTrailerEmbed(trailer)} title={event.title} poster={event.cover_image_url} />
                 </div>
-              </div>
-            </section>
-            <section className={styles.card}>
-              <h2>Trailer</h2>
-              <div className={styles.trailerPlayer}>
-                <FilmTrailer src={getTrailerEmbed(trailer)} title={event.title} poster={event.cover_image_url} />
-              </div>
-            </section>
+              </section>
+            </FilmClubSidebar>
           </div>
         )})}
       </div>
-      {screeningId && member && <FilmTicketOrders />}
-      {screeningId && <section className={styles.recent}>
-        {publicView && <h2>Film Club forum</h2>}
-        {publicView ? <p><Link href="/portal/film-club">Sign in to join the discussion</Link>. All portal members can read. Join a screening room to post and reply, with no moderator approval. Ticket buyers and screening mailing-list contacts join that room automatically.</p> : <FilmClubDiscussions showEmpty eventId={screeningId} heading={screeningId ? 'Screening discussion' : 'Film Club forum'} />}
-      </section>}
     </div>
   )
 }
