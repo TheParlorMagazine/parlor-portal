@@ -18,6 +18,12 @@ const SAMPLE = {
   film_club_rsvp: { eventTitle: 'The Land We Keep', eventUrl: `${SITE}/portal/events/sample` },
   film_club_reminder: { eventTitle: 'The Land We Keep', eventWhen: 'Saturday, December 12, 2026 · 7:00 PM EST', kinemaUrl: 'https://kinema.com' },
   film_club_discussion: { eventTitle: 'The Land We Keep', forumUrl: `${SITE}/portal/forums/sample` },
+  event_registration: {
+    kind: 'waitlist',
+    eventTitle: 'Democracy Salon with DemCon',
+    message: 'You’re on the waitlist for “Democracy Salon with DemCon”, position 2. Your attendance is not confirmed.',
+    eventUrl: `${SITE}/portal/events/sample`,
+  },
   event_rsvp: { name: 'Maya', title: 'Democracy Salon with DemCon', when: 'Friday, October 10, 2026 · 6:00 PM', where: 'Online', eventUrl: `${SITE}/portal/events/sample`, forumUrl: `${SITE}/portal/forums/sample`, joinUrl: 'https://example.com/meeting' },
   event_reminder: { name: 'Maya', title: 'Democracy Salon with DemCon', when: 'Friday, October 10, 2026 · 6:00 PM', eventUrl: `${SITE}/portal/events/sample` },
   forum_invite: { forumName: 'The Reading Room', inviterName: 'Lindsey', joinUrl: `${SITE}/portal/join/sample` },
