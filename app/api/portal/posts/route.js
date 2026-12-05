@@ -1,3 +1,4 @@
+import { sanitizePostHtml, formattedPostText } from '../../../../lib/postFormatting'
 import { filmClubRole } from '../../../../lib/filmClubCommunity'
 import { filmClubDiscussion, filmClubDiscussionVisible } from '../../../../lib/filmClubDiscussions'
 import { requireUser, serviceClient } from '../../../../lib/apiAuth'
@@ -6,11 +7,11 @@ import { toEmbedUrl } from '../../../../lib/videoEmbed'
 import { notifyAdmins } from '../../../../lib/notify'
 import { forumRole } from '../../../../lib/forums'
 
-const SEL = 'id, body, image_url, video_url, link_url, link_title, link_description, link_image, created_at, member_id, forum_id, members!member_posts_member_id_fkey(full_name, avatar_url, headline)'
+const SEL = 'id, body, body_html, image_url, video_url, link_url, link_title, link_description, link_image, created_at, member_id, forum_id, members!member_posts_member_id_fkey(full_name, avatar_url, headline)'
 
 function shape(p, counts) {
   return {
-    id: p.id, body: p.body, image_url: p.image_url, video_url: p.video_url,
+    id: p.id, body: p.body, body_html: p.body_html, image_url: p.image_url, video_url: p.video_url,
     link: p.link_url ? { url: p.link_url, title: p.link_title, description: p.link_description, image: p.link_image } : null,
     created_at: p.created_at, member_id: p.member_id, forum_id: p.forum_id || null,
     author_name: p.members?.full_name || 'Member', author_avatar: p.members?.avatar_url || null, author_headline: p.members?.headline || null,
@@ -74,7 +75,10 @@ export async function POST(request) {
   const db = serviceClient()
   let b = {}
   try { b = await request.json() } catch {}
-  const body = (b.body || '').trim()
+  const html = typeof b.body_html === 'string' ? b.body_html : ''
+  if (html.length > 50000) return Response.json({ error: 'Too long' }, { status: 400 })
+  const sanitized = html ? sanitizePostHtml(html) : ''
+  const body = sanitized ? formattedPostText(sanitized) : (typeof b.body === 'string' ? b.body.trim() : '')
   const imageUrl = (b.image_url || '').trim() || null
   const linkUrl = (b.link_url || '').trim() || null
   // Only accept embeddable YouTube/Vimeo URLs (normalized to a player URL).
@@ -96,6 +100,7 @@ export async function POST(request) {
   }
 
   const row = { member_id: user.id, body: body || null, image_url: imageUrl, video_url: videoUrl, link_url: linkUrl }
+  if (body && sanitized) row.body_html = sanitized
   if (forumId) row.forum_id = forumId
   // Fetch a preview for the link (best effort).
   if (linkUrl) {
