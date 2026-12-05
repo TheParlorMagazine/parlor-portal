@@ -99,11 +99,22 @@ function messageDB(status = 'waitlist') {
   }
   return {db,calls}
 }
+async function registrationEmailMocks() {
+  const { renderDefaultEmail } = await route('lib/emails.js', {
+    './easternTime': { EASTERN_TIME_ZONE: 'America/New_York' },
+    './sendEmail': { deliver() { throw new Error('Rendering must not send email') } },
+  })
+  return { renderDefaultEmail }
+}
 test('waitlist notices include position and no meeting link, with a stable delivery key',async()=>{
   const {db,calls}=messageDB()
   let mail
-  const module=await route('lib/eventMessages.js',{}, {'./sendEmail':{deliver:async value=>{mail=value;return {data:{id:'accepted'}}}}})
+  const module=await route('lib/eventMessages.js',{}, {'./emails': await registrationEmailMocks(), './sendEmail':{deliver:async value=>{mail=value;return {data:{id:'accepted'}}}}})
   await module.deliverEventMessages(db,'event')
+  assert.match(mail.html, /You’re on the waitlist/)
+  assert.match(mail.html, /View event details →/)
+  assert.match(mail.html, /background:/)
+  assert.doesNotMatch(mail.html, /Join the online event/)
   assert.ok(mail.html.includes('position 2'))
   assert.ok(mail.html.includes('not confirmed'))
   assert.equal(mail.idempotencyKey,'event-registration/message')
@@ -113,7 +124,7 @@ test('waitlist notices include position and no meeting link, with a stable deliv
 })
 test('mail failure preserves retry work and still creates the in-app notice',async()=>{
   const {db,calls}=messageDB()
-  const module=await route('lib/eventMessages.js',{}, {'./sendEmail':{deliver:async()=>({error:{message:'Unavailable'}})}})
+  const module=await route('lib/eventMessages.js',{}, {'./emails': await registrationEmailMocks(), './sendEmail':{deliver:async()=>({error:{message:'Unavailable'}})}})
   await module.deliverEventMessages(db,'event')
   assert.equal(calls[0][0],'notification')
   assert.ok(calls.at(-1)[1].last_error)
