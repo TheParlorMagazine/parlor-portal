@@ -1699,6 +1699,7 @@ export default function HomePageClient({ initial = {} }) {
           {ABOUT_LINKS.map(l => (
             <a key={l.label} href={l.href} className="nav-drawer-item"><span className="nav-drawer-title">{l.label}</span></a>
           ))}
+          <a href="/events" className="nav-drawer-item"><span className="nav-drawer-title">Events</span></a>
         </div>
 
         <div className="nav-drawer-section">
