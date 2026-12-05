@@ -93,17 +93,22 @@ export default function PostEditor({ onChange, onImages, initialPost }) {
             <path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2" />
           </svg>
         </button>
-        <select aria-label="Text style" value={active.heading || ''} onChange={event => {
-          const level = Number(event.target.value)
-          const chain = editor.chain().focus()
-          if (level) chain.setHeading({ level }).run()
-          else chain.setParagraph().run()
-        }}>
-          <option value="">Paragraph</option>
-          <option value="1">Heading 1</option>
-          <option value="2">Heading 2</option>
-          <option value="3">Heading 3</option>
-        </select>
+        <div className={styles.textStyle}>
+          <select aria-label="Text style" value={active.heading || ''} onChange={event => {
+            const level = Number(event.target.value)
+            const chain = editor.chain().focus()
+            if (level) chain.setHeading({ level }).run()
+            else chain.setParagraph().run()
+          }}>
+            <option value="">P</option>
+            <option value="1">H1</option>
+            <option value="2">H2</option>
+            <option value="3">H3</option>
+          </select>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="m3 4.5 3 3 3-3" />
+          </svg>
+        </div>
       </div>
       {linkError && <p role="alert">{linkError}</p>}
       <EditorContent editor={editor} className={styles.formatted} />
