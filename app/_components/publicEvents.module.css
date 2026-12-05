@@ -256,3 +256,5 @@
 .copy .seriesEyebrow { color: #f2b8c6; }
 .copy .series h2 { margin: 0; font-size: 1.15rem; }
 .featureActions { margin-top: 20px; }
+
+.copy .date + .featureBlurb { margin-top: 10px; }
