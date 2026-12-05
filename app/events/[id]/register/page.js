@@ -1,9 +1,9 @@
-import { notFound, redirect } from 'next/navigation'
+import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import SiteHeader from '../../../_components/SiteHeader'
 import SiteFooter from '../../../_components/SiteFooter'
 import styles from '../../../_components/publicEvents.module.css'
 import { serviceClient } from '../../../../lib/apiAuth'
-import { getPublicEvent, publicEventLocation, publicEventWhen } from '../../../../lib/publicEvents'
+import { getPublicEvent, publicEventLocation, publicEventPath, publicEventWhen } from '../../../../lib/publicEvents'
 import EventRegistration from './EventRegistration'
 
 export const dynamic = 'force-dynamic'
@@ -28,25 +28,28 @@ export default async function RegistrationPage({ params, searchParams }) {
   const db = serviceClient()
   const event = await getPublicEvent(db, id)
   if (!event) notFound()
+  const confirmation = (await searchParams).confirmed === '1'
+  const eventPath = publicEventPath(event)
+  if (id !== event.slug) permanentRedirect(`${eventPath}/register${confirmation ? '?confirmed=1' : ''}`)
 
   const { data: screening, error } = await db.from('film_club_screenings')
-    .select('event_id').eq('event_id', id).maybeSingle()
+    .select('event_id').eq('event_id', event.id).maybeSingle()
   if (error && !['42P01', 'PGRST205'].includes(error.code)) throw error
-  if (screening) redirect(`/portal/events/${id}`)
+  if (screening) redirect(`/portal/events/${event.id}`)
 
-  const confirmation = (await searchParams).confirmed === '1'
   const ended = Date.parse(event.ends_at || event.starts_at) <= Date.now()
   return (
     <>
       <SiteHeader />
       <main className={styles.page}>
-        <a href={`/events/${id}`}>← Event details</a>
+        <a href={eventPath}>← Event details</a>
         <h1>{event.title}</h1>
         {event.starts_at && <time dateTime={event.starts_at}>{publicEventWhen(event.starts_at)}</time>}
         {ended && !confirmation ? <p>This event has ended.</p> : (
           <EventRegistration
             key={`${id}:${confirmation}`}
-            id={id}
+            id={event.id}
+            eventPath={eventPath}
             confirmation={confirmation}
             googleUrl={googleCalendarUrl(event)}
           />
