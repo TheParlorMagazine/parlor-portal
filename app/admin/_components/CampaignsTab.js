@@ -1,4 +1,6 @@
 'use client'
+
+import { EASTERN_TIME_ZONE, easternDateTime } from '../../../lib/easternTime'
 import CampaignShopGridEditor from './CampaignShopGridEditor'
 import CampaignButtonTool, {CampaignLink} from './CampaignButtonTool'
 
@@ -884,7 +886,7 @@ async function handleSendTest() {
     ? '◌ Saving…'
     : hasUnsavedChanges
       ? '● Unsaved changes'
-      : `✓ Saved${savedAt ? ` at ${new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`
+      : `✓ Saved${savedAt ? ` at ${new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' })}` : ''}`
   }
 </span>
           <button onClick={() => handleSave()} disabled={saving} style={{ padding: '7px 16px', background: 'none', border: '1px solid #e0e0e0', borderRadius: '6px', color: '#555', fontSize: '12px', cursor: 'pointer', fontFamily: ff }}>
@@ -1109,7 +1111,7 @@ export default function CampaignsTab({ supabase }) {
                       <td style={tdStyle}><span style={{ padding: '2px 9px', borderRadius: '20px', fontSize: '11px', background: sc.bg, color: sc.color }}>{sc.label}</span></td>
                       <td style={{ ...tdStyle, fontSize: '12px', color: '#888' }}>
                         {c.sent_at ? new Date(c.sent_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) :
-                         c.scheduled_at ? new Date(c.scheduled_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : '—'}
+                         c.scheduled_at ? easternDateTime(c.scheduled_at, {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : '—'}
                       </td>
                       <td style={{ ...tdStyle, fontSize: '13px', color: '#333' }}>{c.recipient_count > 0 ? c.recipient_count.toLocaleString() : '—'}</td>
                       <td style={{ ...tdStyle, fontSize: '13px', color: '#333' }}>{openRate(c)}</td>

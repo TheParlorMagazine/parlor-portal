@@ -1,5 +1,6 @@
 'use client'
 
+import EventsDrawerSection from './EventsDrawerSection'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '../../lib/supabase'
 import { useCart, uniqueLineCount } from '../../lib/useCart'
@@ -541,6 +542,8 @@ export default function SiteHeader({ hideOnScroll = false, activeCategory = null
             <a key={l.label} href={l.href} className="nav-drawer-item"><span className="nav-drawer-title">{l.label}</span></a>
           ))}
         </div>
+
+        <EventsDrawerSection />
 
         <div className="nav-drawer-section">
           <div className="nav-drawer-label">Issues</div>

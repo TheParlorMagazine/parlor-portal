@@ -1,4 +1,6 @@
 'use client'
+
+import { easternDateTime } from '../../../lib/easternTime'
 import FilmDateTimeField from './FilmDateTimeField'
 import FilmRevenueDashboard from './FilmRevenueDashboard'
 import FilmScreeningSubscribers from './FilmScreeningSubscribers'
@@ -14,7 +16,7 @@ import styles from './FilmClubAdmin.module.css'
 
 const api = '/api/admin/film-club'
 const tabs = ['Overview', 'Screenings', 'Tickets', 'Forums', 'Emails']
-const formatDate = value => value ? new Date(value).toLocaleString() : 'Date TBA'
+const formatDate = value => value ? easternDateTime(value) : 'Date TBA'
 
 function Overview({ screening, onSave, busy }) {
   if (!screening) return <section className={styles.card}><p>Add a screening to see its ticket totals and licensing estimates.</p></section>
@@ -202,7 +204,7 @@ export default function FilmClubAdmin() {
           </ScreeningModal>}
           {screenings.map(item => (
             <section className={`${styles.card} ${styles.screeningRow}`} key={item.event_id}>
-              <div className={styles.screeningCopy}><h2>{item.event.title}</h2><p>{item.event.starts_at ? new Date(item.event.starts_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}) : 'Date TBA'}</p></div>
+              <div className={styles.screeningCopy}><h2>{item.event.title}</h2><p>{item.event.starts_at ? easternDateTime(item.event.starts_at) : 'Date TBA'}</p></div>
               <div className={styles.screeningActions}><span className={styles.badge}>{item.event.status}</span><button type="button" className={styles.primary} onClick={() => { setError(''); setNotice(''); setEditingId(item.event_id) }}>Edit</button></div>
             </section>
           ))}

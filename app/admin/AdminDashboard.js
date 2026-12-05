@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../lib/easternTime'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '../../lib/supabase'
 import { usePathname, useRouter } from 'next/navigation'
@@ -62,8 +64,8 @@ function fmtDate(iso) {
 function fmtDateTime(iso) {
   if (!iso) return '—'
   const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) +
-    ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) +
+    ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' })
 }
 function timeAgo(iso) {
   if (!iso) return ''
@@ -409,7 +411,7 @@ function DashboardHome({ supabase, setActiveSection }) {
       </div>
 
       {/* ── 2. Analytics Strip ── */}
-      <div style={{ display: 'flex', background: '#fff', border: '1px solid #e8e8e8', borderRadius: '10px', marginBottom: '24px', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', background: '#fff', border: '1px solid #e8e8e8', borderRadius: '10px', marginBottom: '24px', overflow: 'hidden' }}>
         {[
           { label: 'Active Sessions',   value: liveSessionsCount ?? '—', tag: liveSessionsCount !== null ? 'live' : null, tagColor: '#2d8f5a', tagBg: 'rgba(110,201,154,0.12)' },
           { label: 'Page Views Today',  value: pvStats.pageViews ?? '—' },
@@ -419,9 +421,9 @@ function DashboardHome({ supabase, setActiveSection }) {
           <div key={s.label} role={s.label === 'Active Sessions' ? 'button' : undefined} tabIndex={s.label === 'Active Sessions' ? 0 : undefined} aria-label={s.label === 'Active Sessions' ? 'View active sessions' : undefined}
             onClick={s.label === 'Active Sessions' ? () => window.dispatchEvent(new Event('parlor-live-sessions-open')) : undefined}
             onKeyDown={e => { if (s.label === 'Active Sessions' && ['Enter',' '].includes(e.key)) { e.preventDefault(); window.dispatchEvent(new Event('parlor-live-sessions-open')) } }}
-            style={{ flex: 1, padding: '14px 16px', borderRight: '1px solid #f5f5f5', cursor: s.label === 'Active Sessions' ? 'pointer' : 'default' }}>
+            style={{ flex: '1 1 120px', minWidth: 0, padding: '14px 16px', borderRight: '1px solid #f5f5f5', cursor: s.label === 'Active Sessions' ? 'pointer' : 'default' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-              <span style={{ fontSize: '20px', fontWeight: '700', color: '#0a0a0a', fontFamily: ffH, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.value}</span>
+              <span style={{ fontSize: '20px', fontWeight: '700', color: '#0a0a0a', fontFamily: ffH, minWidth: 0, overflowWrap: 'anywhere' }}>{s.value}</span>
               {s.tag && <span style={{ fontSize: '9px', background: s.tagBg, color: s.tagColor, padding: '1px 5px', borderRadius: '3px', textTransform: 'uppercase', letterSpacing: '0.06em', flexShrink: 0 }}>{s.tag}</span>}
             </div>
             <div style={{ fontSize: '11px', color: '#aaa', marginTop: '3px', fontFamily: ff }}>{s.label}</div>
@@ -429,7 +431,7 @@ function DashboardHome({ supabase, setActiveSection }) {
         ))}
         <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
           <button onClick={() => setActiveSection('analytics')} style={{ padding: '7px 14px', background: 'none', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '12px', color: '#555', cursor: 'pointer', fontFamily: ff, whiteSpace: 'nowrap' }}>
-            View Full Analytics →
+            Full Analytics →
           </button>
         </div>
       </div>

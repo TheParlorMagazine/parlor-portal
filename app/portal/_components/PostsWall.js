@@ -1,5 +1,8 @@
 'use client'
 
+import PostEditor from './PostEditor'
+import formatting from './postFormatting.module.css'
+import { firstPostLink, postLink, sanitizePostHtml } from '../../../lib/postFormatting'
 import CommentingControls from './CommentingControls'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createClient } from '../../../lib/supabase'
@@ -115,7 +118,7 @@ function PostComments({ postId, currentUserId, me, auth, onCountChange, readOnly
 }
 
 // A single post card: author, body, media, and a comment thread.
-function PostCard({ p, currentUserId, me, auth, onRemove, onReport, commentsClosed }) {
+function PostCard({ p, currentUserId, me, auth, onRemove, onReport, onEdit, commentsClosed }) {
   const [showComments, setShowComments] = useState(false)
   const [count, setCount] = useState(p.comment_count || 0)
   return (
@@ -127,13 +130,18 @@ function PostCard({ p, currentUserId, me, auth, onRemove, onReport, commentsClos
             <div>
               <span style={{ fontFamily: SERIF, fontSize: 14.5, fontWeight: 600, color: 'var(--ink)' }}>{p.author_name}</span>
               {p.author_headline && <span style={{ fontSize: 12.5, color: 'var(--muted)' }}> · {p.author_headline}</span>}
-              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 1 }}>{timeAgo(p.created_at)}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 1 }}>{timeAgo(p.created_at)}{p.edited_at && ' · Edited'}</div>
             </div>
             {p.member_id === currentUserId
-              ? <button style={linkBtn} onClick={() => onRemove(p.id)}>Delete</button>
+              ? <div style={{ display: 'flex', gap: 12 }}>
+                  {onEdit && <button style={linkBtn} onClick={() => onEdit(p)}>Edit</button>}
+                  <button style={linkBtn} onClick={() => onRemove(p.id)}>Delete</button>
+                </div>
               : <button style={linkBtn} onClick={() => onReport(p.id)}>Report</button>}
           </div>
-          {p.body && <div style={{ fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: '#222', marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{p.body}</div>}
+          {p.body_html ? (
+            <div className={formatting.formatted} style={{ fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: '#222', marginTop: 6 }} dangerouslySetInnerHTML={{ __html: sanitizePostHtml(p.body_html) }} />
+          ) : p.body && <div style={{ fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: '#222', marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{p.body}</div>}
           {p.image_url && <img src={p.image_url} alt="" style={{ marginTop: 10, maxWidth: '100%', borderRadius: 10, display: 'block' }} />}
           {p.video_url && <VideoEmbed src={p.video_url} />}
           <LinkCard link={p.link} />
@@ -172,15 +180,30 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
   // owner can.
   const canPost = forumId ? !postingClosed : memberId === currentUserId
   const [posts, setPosts] = useState([])
+  const [loadError, setLoadError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [composing, setComposing] = useState(false)
   const [text, setText] = useState('')
+  const [html, setHtml] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [thumbnail, setThumbnail] = useState(null)
+  const [composerError, setComposerError] = useState('')
   const [image, setImage] = useState('')
   const [videoInput, setVideoInput] = useState('')
   const [showVideo, setShowVideo] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
   const videoEmbed = toEmbedUrl(videoInput)
+  const link = videoInput ? '' : firstPostLink(html) || postLink(text.match(URL_RE)?.[1]) ||
+    (!editing?.body && !editing?.body_html ? postLink(editing?.link?.url) : '')
+  const canSubmit = Boolean(text.trim() || html.includes('<img ') || image || videoEmbed || link)
+  const customImage = thumbnail?.url === link ? thumbnail.image : null
+  const existingPreview = editing?.link?.url === link ? editing.link : null
+  const currentPreview = (preview?.url === link ? preview : existingPreview) || { url: link }
+  const composerRef = useRef(null)
+  const thumbnailRef = useRef(null)
+  const uploadPending = useRef(false)
   const fileRef = useRef(null)
   const dedupeRef = useRef(null)
 
@@ -191,37 +214,94 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
 
   const load = useCallback(async () => {
     setLoading(true)
+    setLoadError(false)
     try {
       const qs = forumId ? `forum_id=${forumId}` : `member_id=${memberId}`
       const res = await fetch(`/api/portal/posts?${qs}`, { headers: await auth() })
+      if (!res.ok) throw new Error('Could not load posts')
       const d = await res.json(); setPosts(d.posts || [])
-    } catch {} finally { setLoading(false) }
+    } catch { setLoadError(true) } finally { setLoading(false) }
   }, [memberId, forumId, auth])
   useEffect(() => { load() }, [load])
 
-  async function uploadImage(file) {
-    if (!file || !file.type.startsWith('image/')) return
-    if (isDuplicateUpload(dedupeRef, file)) return
+  useEffect(() => {
+    if (!composing || !link || existingPreview) return
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/portal/posts?preview=${encodeURIComponent(link)}`, {
+          headers: await auth(), signal: controller.signal,
+        })
+        if (res.ok) {
+          const data = await res.json()
+          if (!controller.signal.aborted) setPreview(data.preview)
+        }
+      } catch {}
+    }, 500)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [auth, composing, existingPreview, link])
+
+  async function uploadImages(files, onUploaded) {
+    if (uploadPending.current || busy) return
+    uploadPending.current = true
     setUploading(true)
+    setComposerError('')
+    const urls = []
     try {
-      const { file: up, ext, contentType } = await prepareImageUpload(file, { maxDim: 1400 })
-      const path = `posts/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-      const { error } = await supabase.storage.from('Media').upload(path, up, { cacheControl: '31536000', contentType })
-      if (!error) { const { data: { publicUrl } } = supabase.storage.from('Media').getPublicUrl(path); setImage(publicUrl) }
-    } finally { setUploading(false) }
+      for (const file of files) {
+        if (!file.type.startsWith('image/') || isDuplicateUpload(dedupeRef, file)) continue
+        const { file: up, ext, contentType } = await prepareImageUpload(file, { maxDim: 1400 })
+        const path = `posts/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+        const { error } = await supabase.storage.from('Media').upload(path, up, { cacheControl: '31536000', contentType })
+        if (error) throw error
+        const { data: { publicUrl } } = supabase.storage.from('Media').getPublicUrl(path)
+        urls.push(publicUrl)
+      }
+    } catch { setComposerError('An image could not be uploaded. Try again.') }
+    finally {
+      if (urls.length) onUploaded(urls)
+      uploadPending.current = false
+      setUploading(false)
+    }
   }
 
-  function resetComposer() { setText(''); setImage(''); setVideoInput(''); setShowVideo(false); setComposing(false) }
+  function resetComposer() {
+    setText(''); setHtml(''); setImage(''); setVideoInput(''); setShowVideo(false)
+    setEditing(null); setPreview(null); setThumbnail(null); setComposerError(''); setComposing(false)
+    dedupeRef.current = null
+  }
+
+  function editPost(post) {
+    resetComposer()
+    setEditing(post)
+    setText(post.body || '')
+    setHtml(post.body_html || '')
+    setImage(post.image_url || '')
+    setVideoInput(post.video_url || '')
+    setShowVideo(Boolean(post.video_url))
+    setComposing(true)
+    composerRef.current?.scrollIntoView({ block: 'center' })
+  }
 
   async function submit() {
-    if (busy || (!text.trim() && !image && !videoEmbed)) return
+    if (busy || uploadPending.current || !canSubmit) return
     setBusy(true)
-    // Don't double up a link card when a video is attached.
-    const link = !videoInput && (text.match(URL_RE)?.[1] || null)
+    setComposerError('')
     try {
-      const res = await fetch('/api/portal/posts', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await auth()) }, body: JSON.stringify({ body: text.trim(), image_url: image || null, video_url: videoInput || null, link_url: link, forum_id: forumId || null }) })
-      if (res.ok) { const d = await res.json(); setPosts(p => [d.post, ...p]); resetComposer() }
-    } finally { setBusy(false) }
+      const res = await fetch('/api/portal/posts', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await auth()) }, body: JSON.stringify({
+        edit_id: editing?.id, body: text.trim(), body_html: html || null,
+        image_url: image || null, video_url: videoInput || null, link_url: link || null,
+        link_image: customImage, forum_id: forumId || null,
+      }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not save your post.')
+      setPosts(posts => editing
+        ? posts.map(post => post.id === editing.id ? { ...data.post, comment_count: post.comment_count } : post)
+        : [data.post, ...posts])
+      resetComposer()
+      if (editing) document.getElementById(`post-${editing.id}`)?.scrollIntoView({ block: 'nearest' })
+    } catch (error) { setComposerError(error.message || 'Could not save your post.') }
+    finally { setBusy(false) }
   }
 
   async function remove(id) {
@@ -238,7 +318,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
   return (
     <div style={{ marginTop: 22 }}>
       {canPost && (
-        <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: '#fff', padding: 16, marginBottom: 18 }}>
+        <div ref={composerRef} style={{ border: '1px solid var(--border)', borderRadius: 12, background: '#fff', padding: 16, marginBottom: 18 }}>
           {!composing ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -268,10 +348,24 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
                 <Avatar name={me.full_name} src={me.avatar_url} size={44} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>{me.full_name || 'You'}</div>
-                  <textarea autoFocus value={text} onChange={e => setText(e.target.value)} rows={4} placeholder="What are you thinking? Share with The Parlor…"
-                    style={{ width: '100%', border: 'none', outline: 'none', resize: 'vertical', fontFamily: SERIF, fontSize: 16, background: 'transparent', color: 'var(--ink)', boxSizing: 'border-box', marginTop: 4 }} />
+                  <PostEditor key={editing?.id || 'new'} initialPost={editing} onImages={uploadImages} onChange={(text, html) => { setText(text); setHtml(html) }} />
                 </div>
               </div>
+              {link && (
+                <div>
+                  <LinkCard link={{ ...currentPreview, image: customImage || currentPreview.image }} />
+                  <button type="button" disabled={uploading || busy} onClick={() => thumbnailRef.current?.click()} style={{ ...linkBtn, marginTop: 8 }}>
+                    {customImage || currentPreview.image ? 'Replace thumbnail' : 'Add thumbnail'}
+                  </button>
+                  {customImage && <button type="button" disabled={uploading || busy} style={{ ...linkBtn, marginLeft: 12 }} onClick={() => setThumbnail(null)}>Use original thumbnail</button>}
+                  <input ref={thumbnailRef} type="file" accept="image/*" hidden onChange={event => {
+                    const file = event.target.files?.[0]
+                    if (file) uploadImages([file], ([image]) => setThumbnail({ url: link, image }))
+                    event.target.value = ''
+                  }} />
+                </div>
+              )}
+              {composerError && <p role="alert">{composerError}</p>}
               {image && (
                 <div style={{ position: 'relative', marginTop: 8, display: 'inline-block' }}>
                   <img src={image} alt="" style={{ maxHeight: 220, maxWidth: '100%', borderRadius: 8, display: 'block' }} />
@@ -301,19 +395,21 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
                   </button>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <button onClick={resetComposer} style={linkBtn}>Cancel</button>
-                  <button onClick={submit} disabled={busy || uploading || (!text.trim() && !image && !videoEmbed)} style={{ background: (text.trim() || image || videoEmbed) ? '#0a0a0a' : '#ccc', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 22px', fontFamily: SERIF, fontSize: 14, fontWeight: 500, cursor: (text.trim() || image || videoEmbed) ? 'pointer' : 'default' }}>{busy ? 'Posting…' : 'Post'}</button>
+                  <button onClick={resetComposer} disabled={uploading || busy} style={linkBtn}>Cancel</button>
+                  <button onClick={submit} disabled={busy || uploading || !canSubmit} style={{ background: canSubmit ? '#0a0a0a' : '#ccc', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 22px', fontFamily: SERIF, fontSize: 14, fontWeight: 500, cursor: canSubmit ? 'pointer' : 'default' }}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Post'}</button>
                 </div>
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 8 }}>Paste a link for a preview card, or a YouTube/Vimeo link via Video.</div>
+              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 8 }}>Drop images into the editor or paste a link to preview it.</div>
             </>
           )}
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) uploadImage(f); e.target.value = '' }} />
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) uploadImages([f], ([url]) => setImage(url)); e.target.value = '' }} />
         </div>
       )}
 
       {loading ? (
         <p style={{ color: 'var(--muted)', fontSize: 14 }}>Loading…</p>
+      ) : loadError ? (
+        <p role="alert">Posts couldn’t load. <button type="button" onClick={load}>Try again</button></p>
       ) : posts.length === 0 ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: 'var(--cream)', padding: 28, textAlign: 'center', color: 'var(--muted)', fontSize: 13.5 }}>
           {canPost ? `No posts yet — be the first to share something with ${forumId ? 'the room' : 'the community'}.` : 'No posts yet.'}
@@ -321,7 +417,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {posts.map(p => (
-            <PostCard commentsClosed={commentsClosed} key={p.id} p={p} currentUserId={currentUserId} me={me} auth={auth} onRemove={remove} onReport={report} />
+            <PostCard commentsClosed={commentsClosed} key={p.id} p={p} currentUserId={currentUserId} me={me} auth={auth} onRemove={remove} onReport={report} onEdit={canPost && !busy && !uploading ? editPost : null} />
           ))}
         </div>
       )}

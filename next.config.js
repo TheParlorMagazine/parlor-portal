@@ -8,6 +8,11 @@ const nextConfig = {
   allowedDevOrigins: ['192.168.178.113'],
   async redirects() {
     return [
+      {
+        source: '/portal/forums/democracy-salons/:path*',
+        destination: '/portal/forums/thinkers-shakers-movers-makers/:path*',
+        permanent: true,
+      },
       // Temporary destinations while these Borderlands articles are rebuilt.
       { source: '/borderlands-of-identity/a-body-interrupted', destination: '/borderlands-of-identity', permanent: false },
       { source: '/borderlands-of-identity/where-the-heart-draws-its-lines', destination: '/borderlands-of-identity', permanent: false },

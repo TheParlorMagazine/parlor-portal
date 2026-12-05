@@ -24,7 +24,7 @@ export const evCss = `
   .ev-empty { border:1px solid var(--border); border-radius:12px; background:var(--cream); padding:32px; text-align:center; color:var(--muted); font-size:13.5px; line-height:1.6; }
 
   /* Detail */
-  .ev-hero { width:100%; aspect-ratio:16/6; object-fit:cover; border-radius:14px; margin-bottom:20px; background:#f2ece4; }
+  .ev-hero { display:block; width:100%; height:auto; border-radius:14px; margin-bottom:20px; background:#f2ece4; }
   .ev-d-title { font-family:'thermal-variable', Georgia, serif; font-size:30px; font-weight:500; line-height:1.15; margin:0 0 10px; }
   .ev-meta-grid { display:flex; flex-wrap:wrap; gap:22px; margin-bottom:20px; }
   .ev-meta { }
@@ -32,6 +32,10 @@ export const evCss = `
   .ev-meta .v { font-size:14.5px; color:var(--ink); font-weight:500; }
   .ev-desc { font-size:15.5px; color:#333; line-height:1.7; white-space:pre-wrap; margin-bottom:26px; }
   .ev-cta { display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:18px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); margin-bottom:22px; }
+  .ev-screening-actions { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); align-items:start; gap:18px; }
+  .ev-screening-discussion { min-width:0; overflow-wrap:anywhere; }
+  @media (max-width:740px) { .ev-screening-actions { grid-template-columns:minmax(0, 1fr); } }
+
   .ev-btn { display:inline-flex; align-items:center; gap:7px; padding:11px 22px; border-radius:8px; font-family:'thermal-variable', Georgia, serif; font-size:14px; font-weight:500; cursor:pointer; border:none; }
   .ev-btn.primary { background:var(--ink); color:#fff; }
   .ev-btn.going { background:#eaf6ef; color:#2d8f5a; border:1px solid #b7e0c8; }

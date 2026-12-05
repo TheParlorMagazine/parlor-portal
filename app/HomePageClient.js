@@ -1,5 +1,6 @@
 'use client'
 
+import EventsDrawerSection from './_components/EventsDrawerSection'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { cardImagePosition } from '../lib/articleCardImage'
 import { republishedCardCreditHtml } from '../lib/articleCardCredits'
@@ -146,7 +147,6 @@ export default function HomePageClient({ initial = {} }) {
   const [uiHidden, setUiHidden] = useState(false)
   const [announcements, setAnnouncements] = useState([])
   const [ribbonIndex, setRibbonIndex] = useState(0)
-  const [featuredEvents, setFeaturedEvents] = useState(initial.events || [])
   const [homeBanner, setHomeBanner] = useState(null)
   const [topBarData, setTopBarData] = useState(initial.topBar?.[0] || null)
   const [competitionData, setCompetitionData] = useState(initial.competition?.[0] || null)
@@ -461,7 +461,6 @@ export default function HomePageClient({ initial = {} }) {
     }
 
     let swiperInstance = null
-    let _equalizeCards = null
 
     function initSwiper() {
       const carouselEl = document.getElementById('carousel')
@@ -484,31 +483,6 @@ export default function HomePageClient({ initial = {} }) {
         img.loading = 'eager'
         img.decoding = 'async'
         if ('fetchPriority' in img) img.fetchPriority = priority
-      }
-
-      function equalizeCards() {
-        const cards = Array.from(document.querySelectorAll('#slides .card'))
-        if (!cards.length) return
-        cards.forEach(c => c.style.height = 'auto')
-        if (window.matchMedia('(max-width: 599px)').matches) return
-        let maxH = 0
-        cards.forEach(c => { maxH = Math.max(maxH, c.offsetHeight) })
-        cards.forEach(c => c.style.height = maxH + 'px')
-      }
-      _equalizeCards = equalizeCards
-
-      function waitImagesAndEqualize() {
-        const imgs = Array.from(document.querySelectorAll('#slides img.cover'))
-        if (!imgs.length) { equalizeCards(); return }
-        let left = imgs.length
-        const done = () => { if (--left <= 0) equalizeCards() }
-        imgs.forEach(img => {
-          if (img.complete) done()
-          else {
-            img.addEventListener('load', done, { once: true })
-            img.addEventListener('error', done, { once: true })
-          }
-        })
       }
 
       function loadSlideAt(i, priority = 'low') {
@@ -551,9 +525,6 @@ export default function HomePageClient({ initial = {} }) {
       })
       Array.from(document.querySelectorAll('#slides img.cover')).forEach(attachFallback)
 
-      window.addEventListener('resize', equalizeCards)
-      waitImagesAndEqualize()
-
       swiperInstance = new window.Swiper('#carousel', {
         enabled: false,
         breakpoints: { 600: { enabled: true } },
@@ -568,17 +539,12 @@ export default function HomePageClient({ initial = {} }) {
         keyboard: { enabled: true, onlyInViewport: true },
         navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
         on: {
-          init(s) { loadNeighbors(s.activeIndex || 0); equalizeCards(); toggleArrowsAndFades(s) },
+          init(s) { loadNeighbors(s.activeIndex || 0); toggleArrowsAndFades(s) },
           slideChangeTransitionStart(s) { loadNeighbors(s.activeIndex) },
           slideChange(s) { toggleArrowsAndFades(s) },
           reachBeginning(s) { toggleArrowsAndFades(s) },
           reachEnd(s) { toggleArrowsAndFades(s) },
           fromEdge(s) { toggleArrowsAndFades(s) },
-          // NOTE: do NOT call equalizeCards() here. Swiper's ResizeObserver fires
-          // this whenever the container size changes — and equalizeCards changes
-          // card heights, which changes the container size, which fires this
-          // again: an endless resize↔equalize loop that flickered the slides.
-          // Real viewport resizes are handled by the window 'resize' listener.
           resize(s) { toggleArrowsAndFades(s) }
         }
       })
@@ -595,7 +561,6 @@ export default function HomePageClient({ initial = {} }) {
 
     return () => {
       if (swiperInstance) { try { swiperInstance.destroy() } catch (e) {} }
-      if (_equalizeCards) window.removeEventListener('resize', _equalizeCards)
     }
   }, [slidesHTML])
 
@@ -1092,7 +1057,11 @@ export default function HomePageClient({ initial = {} }) {
         .carousel-label { font-family: 'Playfair Display', Georgia, serif; font-size: 22px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #374151; }
 
         .swiper { width: 100%; padding: 18px 0 10px !important; overflow: hidden !important; position: relative; }
-        .swiper-wrapper { align-items: stretch; }
+        #carousel .swiper-wrapper { display: flex; align-items: stretch; height: auto; }
+        @media (min-width: 600px) {
+          #carousel .swiper-slide { display: flex; height: auto; }
+          #carousel .swiper-slide > .card { width: 100%; }
+        }
         .swiper-slide { --slidePad: 8px; height: auto; width: var(--cardW); padding: var(--slidePad); }
         @media (min-width: 1280px) { .swiper-slide { --slidePad: 10px; } }
 
@@ -1702,6 +1671,8 @@ export default function HomePageClient({ initial = {} }) {
           ))}
         </div>
 
+        <EventsDrawerSection />
+
         <div className="nav-drawer-section">
           <div className="nav-drawer-label">Issues</div>
           {issuesList.length === 0 ? (
@@ -1849,7 +1820,7 @@ export default function HomePageClient({ initial = {} }) {
         </section>
       )}
 
-      <FeaturedEvents events={featuredEvents} hasMore={initial.hasMoreEvents === true} />
+      <FeaturedEvents events={initial.events} upcoming={initial.publicUpcomingEvents} scrolling={ribbonScrolling} />
 
       {/* ── ARTICLE CAROUSEL ── (memoized above so hero re-renders don't touch it) */}
       {carouselSection}

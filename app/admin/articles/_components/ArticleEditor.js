@@ -1,5 +1,7 @@
 'use client'
 
+import { EASTERN_TIME_ZONE, easternDateTime } from '../../../../lib/easternTime'
+
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, forwardRef } from 'react'
 import { createPortal } from 'react-dom'
 import { createClient } from '../../../../lib/supabase'
@@ -2080,8 +2082,8 @@ export default function ArticleEditor({ initialData = null, articleId = null }) 
   function formatScheduled(iso) {
     if (!iso) return ''
     const d = new Date(iso)
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-      ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: EASTERN_TIME_ZONE }) +
+      ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' })
   }
 
   async function handleSchedule() {
@@ -2644,7 +2646,7 @@ export default function ArticleEditor({ initialData = null, articleId = null }) 
                 <PostStat label="Words" value={words > 0 ? words.toLocaleString() : '0'} />
                 <PostStat label="Reading time" value={words > 0 ? `${mins} min` : '—'} />
                 <PostStat label="Characters" value={chars > 0 ? chars.toLocaleString() : '0'} />
-                <PostStat label="Last modified" value={lastSavedAt ? lastSavedAt.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : form.updated_at ? new Date(form.updated_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'} />
+                <PostStat label="Last modified" value={lastSavedAt ? easternDateTime(lastSavedAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : form.updated_at ? easternDateTime(form.updated_at, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'} />
                 <PostStat label="Created" value={form.created_at ? new Date(form.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'} />
                 {savedId && <PostStat label="Article ID" value={savedId.slice(0, 8) + '…'} mono />}
               </div>

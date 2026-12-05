@@ -1,0 +1,29 @@
+.purchase {
+  display:grid;
+  justify-items:start;
+  gap:8px;
+  padding:18px;
+  border:1px solid #e8d4d8;
+  border-radius:12px;
+  background:#fcf8f9;
+  color:#171314;
+}
+.purchase :is(h3,p) { margin:0; }
+.purchase p a { text-decoration:underline; text-underline-offset:3px; }
+.button {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:8px 16px;
+  border:1px solid #151515;
+  border-radius:8px;
+  background:#151515;
+  color:#fff;
+  font:inherit;
+  font-weight:700;
+  text-decoration:none;
+  cursor:pointer;
+}
+.button:hover { background:#40343a; }
+.button:focus-visible { outline:2px solid #78394e; outline-offset:3px; }
+.button:disabled { opacity:.55; cursor:default; }

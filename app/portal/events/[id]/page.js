@@ -1,10 +1,13 @@
 'use client'
 
+import { EASTERN_TIME_ZONE } from '../../../../lib/easternTime'
+
 import FilmTicketPurchase from '../../../_components/FilmTicketPurchase'
 
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { useParams } from 'next/navigation'
 import { createClient } from '../../../../lib/supabase'
+import FilmClubDiscussions from '../../_components/FilmClubDiscussions'
 import PortalShell from '../../_components/PortalShell'
 import { evCss } from '../evCss'
 import { confirmDialog } from '../../../../lib/confirmDialog'
@@ -12,7 +15,7 @@ import { confirmDialog } from '../../../../lib/confirmDialog'
 const LOC = { virtual: 'Online', in_person: 'In person', hybrid: 'Hybrid' }
 function fmtWhen(iso) {
   const d = new Date(iso); if (isNaN(d.getTime())) return 'TBA'
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const tz = EASTERN_TIME_ZONE
   const date = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: tz })
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'shortGeneric', timeZone: tz })
   return `${date} · ${time}`
@@ -92,9 +95,16 @@ function Detail() {
 
       {e.description && <div className="ev-desc">{e.description}</div>}
 
-      <div className="ev-cta">
-        {d.film_club_discussion && <a className="ev-btn ghost" href={`/portal/forums/${e.forum_id}`}>Film Club discussion →</a>}
-        {d.film_club_discussion !== undefined ? <FilmTicketPurchase eventId={id} /> : going ? (
+      <div className={d.film_club_discussion ? 'ev-cta ev-screening-actions' : 'ev-cta'}>
+        {d.film_club_discussion !== undefined ? (
+          <>
+            <FilmTicketPurchase eventId={id} />
+            {d.film_club_discussion && <section className="ev-screening-discussion" aria-label="Film Club discussion">
+              <a className="ev-btn ghost" href={`/portal/forums/${e.forum_id}`}>Film Club discussion →</a>
+              <FilmClubDiscussions compact showEmpty threadsOnly eventId={id} />
+            </section>}
+          </>
+        ) : going ? (
           <>
             <span className="ev-btn going">{host ? 'Host/admin access · no RSVP needed' : '✓ You’re going'}</span>
             <a className="ev-btn ghost" href={`/api/portal/events/${id}/ics`}>Add to calendar</a>
@@ -127,9 +137,7 @@ function Detail() {
           <button className="ev-btn ghost" disabled={busy} onClick={() => manage(person.member_id, 'remove')}>Cancel RSVP</button>
         </div>)}
       </section>}
-      {going && e.join_url && (
-        <div className="ev-join">📍 <strong>Join link:</strong> <a href={e.join_url} target="_blank" rel="noopener noreferrer">{e.join_url}</a></div>
-      )}
+
     </div>
   )
 }

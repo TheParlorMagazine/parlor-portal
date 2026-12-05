@@ -1,4 +1,6 @@
 'use client'
+
+import { easternDateTime } from '../../../lib/easternTime'
 import { useEffect, useState } from 'react'
 import { TRAFFIC_COLUMNS, trafficSourceLabel } from '../../../lib/trafficSourceLabels'
 const names = { search: 'Search & SEO', ga4: 'Visitor insights', merchant: 'Product visibility', googleAds: 'Google Ads', instagram: 'Instagram / Meta', reddit: 'Reddit Ads', pinterest: 'Pinterest Ads' }
@@ -105,7 +107,7 @@ export default function ReportingPanel({ supabase, view, reports, onReport, paid
       {source==='merchant' && registered && <p role="status" style={{...paragraph,marginTop:14,color:'#2d8f5a'}}>Project registration confirmed. Click Load report to check reporting access.</p>}
       {error && <p role="alert" style={{ ...paragraph, color: '#a02035', marginTop: 14 }}>{error}</p>}
       {report && <div style={{ marginTop: 20, minWidth: 0 }}>
-        <p style={{ ...paragraph, fontSize: 12 }}>{report.name} · {report.start} – {report.end} · retrieved {new Date(report.fetchedAt).toLocaleString()}</p>
+        <p style={{ ...paragraph, fontSize: 12 }}>{report.name} · {report.start} – {report.end} · retrieved {easternDateTime(report.fetchedAt)}</p>
         <p style={{ ...paragraph, fontSize: 12, margin: '6px 0 14px' }}>{report.note}</p>
         {source === 'ga4' && <div style={{padding:'12px 14px',marginBottom:16,background:'#faf7f8',border:'1px solid #f0e5e8',borderRadius:7}}><strong style={{color:'#923c5a'}}>How to read this report</strong><dl style={{margin:'8px 0 0',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:14}}>{[
           ['Visits','Browsing sessions. One person can visit several times.'],

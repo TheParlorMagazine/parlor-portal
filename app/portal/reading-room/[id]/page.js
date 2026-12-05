@@ -62,7 +62,7 @@ function BookDetail() {
       <a className="rr-back" href="/portal/reading-room">← Reading Room</a>
       <div className="rr-teaser" style={{ marginTop: 32 }}>
         <h3>Reader's Circle members only</h3>
-        <p>Book club discussions are open to Reader's Circle and Printing Press members.</p>
+        <p>Book club discussions are open to paid members.</p>
         <a className="rr-btn primary" href="/plans">Become a member</a>
       </div>
     </div>
@@ -90,7 +90,7 @@ function BookDetail() {
       {!d.paid ? (
         <div className="rr-teaser">
           <h3>Join the conversation</h3>
-          <p>Book club discussions are open to Reader's Circle and Printing Press members.</p>
+          <p>Book club discussions are open to paid members.</p>
           <a className="rr-btn primary" href="/portal/subscriptions">Upgrade to join</a>
         </div>
       ) : d.prompts.length === 0 ? (

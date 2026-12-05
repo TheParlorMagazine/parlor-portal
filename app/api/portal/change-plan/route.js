@@ -1,14 +1,8 @@
+import { READERS_CIRCLE_ID } from '../../../../lib/plans'
 import Stripe from 'stripe'
 import { requireUser, serviceClient } from '../../../../lib/apiAuth'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
-
-const PRINTING_PRESS_ID = 'c666f321-47e5-40c1-bc2a-565a2f52f64d' // ships a physical magazine
-
-const PLAN_PRICE_IDS = {
-  'fccb348a-7433-4080-8699-9ef8c0e7a519': process.env.STRIPE_READERS_CIRCLE_PRICE_ID,
-  [PRINTING_PRESS_ID]: process.env.STRIPE_PRINTING_PRESS_PRICE_ID,
-}
 
 // POST { planId } — swaps an EXISTING subscription to a different plan (with
 // proration). Use this for members who already have an active subscription;
@@ -19,17 +13,12 @@ export async function POST(request) {
 
   let planId
   try { planId = (await request.json())?.planId } catch {}
-  const priceId = PLAN_PRICE_IDS[planId]
+  const priceId = planId === READERS_CIRCLE_ID && process.env.STRIPE_READERS_CIRCLE_PRICE_ID
   if (!priceId) return Response.json({ error: 'Unknown plan' }, { status: 400 })
 
   const db = serviceClient()
-  const { data: member } = await db.from('members').select('stripe_customer_id, mailing_address').eq('id', user.id).single()
+  const { data: member } = await db.from('members').select('stripe_customer_id').eq('id', user.id).single()
   if (!member?.stripe_customer_id) return Response.json({ error: 'no_customer' }, { status: 409 })
-
-  // The Printing Press ships a physical magazine — require a mailing address.
-  if (planId === PRINTING_PRESS_ID && !member.mailing_address?.trim()) {
-    return Response.json({ error: 'need_address' }, { status: 409 })
-  }
 
   try {
     const subs = await stripe.subscriptions.list({ customer: member.stripe_customer_id, status: 'all', limit: 10 })

@@ -54,13 +54,13 @@ async function writeProduct(db,patch,id){
  return result
 }
 
-// GET → all products (admin view, includes inactive), newest sort first
+// GET → storefront products (including inactive), excluding internal ticket records
 export async function GET(request) {
   const g = await gate(request); if (g.error) return g.error
   const { data, error } = await g.db.from('shop_products').select('*')
     .order('sort', { ascending: true }).order('created_at', { ascending: false })
   if (error) return Response.json({ error: error.message }, { status: 500 })
-  return Response.json({ products: data || [] })
+  return Response.json({ products: (data || []).filter(product => product.product_type !== 'film_screening_ticket') })
 }
 
 // POST { ...fields } → create

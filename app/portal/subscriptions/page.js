@@ -1,5 +1,5 @@
 'use client'
-import { hasEndedPaidMembership } from '../../../lib/plans'
+import { hasEndedPaidMembership, READERS_CIRCLE_ID } from '../../../lib/plans'
 
 import { useState, useEffect } from 'react'
 import { createClient } from '../../../lib/supabase'
@@ -11,14 +11,12 @@ import { confirmDialog } from '../../../lib/confirmDialog'
 // Same-numeral geo pricing: the number is identical across currencies ($7/€7/£7),
 // only the symbol changes by region.
 const PLANS = [
-  { id: 'fccb348a-7433-4080-8699-9ef8c0e7a519', label: "Reader's Circle", amount: 7, period: '/ month',
+  { id: READERS_CIRCLE_ID, label: "Reader's Circle", amount: 7, period: '/ month',
     desc: 'Full digital access — all articles, audio, and member-only content.' },
-  { id: 'c666f321-47e5-40c1-bc2a-565a2f52f64d', label: 'Printing Press', amount: 30, period: '/ every 4 months',
-    desc: "Everything in Reader's Circle, plus the triannual print magazine mailed to you." },
 ]
 
 const extraCss = `
-  .sub-plans { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+  .sub-plans { display:grid; grid-template-columns:minmax(0, 420px); }
   .sub-plan { border:1px solid var(--border); border-radius:12px; padding:18px 20px; background:#fff; display:flex; flex-direction:column; }
   .sub-plan.current { border-color:#000; }
   .sub-plan-name { font-family:'thermal-variable', Georgia, serif; font-size:18px; font-weight:600; }
@@ -114,10 +112,7 @@ function Subscriptions() {
           body: JSON.stringify({ planId }),
         })
         if (res.ok) { window.location.reload(); return }
-        const data = await res.json().catch(() => ({}))
-        setErr(data.error === 'need_address'
-          ? 'Add your mailing address in Settings before switching to the Printing Press.'
-          : 'Couldn’t change plan.')
+        setErr('Couldn’t change plan.')
       } else {
         // New member → Stripe Checkout creates the subscription.
         const res = await fetch('/api/create-subscription-checkout', {

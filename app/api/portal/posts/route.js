@@ -1,3 +1,4 @@
+import { sanitizePostHtml, formattedPostText, postLink } from '../../../../lib/postFormatting'
 import { filmClubRole } from '../../../../lib/filmClubCommunity'
 import { filmClubDiscussion, filmClubDiscussionVisible } from '../../../../lib/filmClubDiscussions'
 import { requireUser, serviceClient } from '../../../../lib/apiAuth'
@@ -6,13 +7,13 @@ import { toEmbedUrl } from '../../../../lib/videoEmbed'
 import { notifyAdmins } from '../../../../lib/notify'
 import { forumRole } from '../../../../lib/forums'
 
-const SEL = 'id, body, image_url, video_url, link_url, link_title, link_description, link_image, created_at, member_id, forum_id, members!member_posts_member_id_fkey(full_name, avatar_url, headline)'
+const SEL = 'id, body, body_html, image_url, video_url, link_url, link_title, link_description, link_image, created_at, edited_at, member_id, forum_id, members!member_posts_member_id_fkey(full_name, avatar_url, headline)'
 
 function shape(p, counts) {
   return {
-    id: p.id, body: p.body, image_url: p.image_url, video_url: p.video_url,
+    id: p.id, body: p.body, body_html: p.body_html, image_url: p.image_url, video_url: p.video_url,
     link: p.link_url ? { url: p.link_url, title: p.link_title, description: p.link_description, image: p.link_image } : null,
-    created_at: p.created_at, member_id: p.member_id, forum_id: p.forum_id || null,
+    created_at: p.created_at, edited_at: p.edited_at, member_id: p.member_id, forum_id: p.forum_id || null,
     author_name: p.members?.full_name || 'Member', author_avatar: p.members?.avatar_url || null, author_headline: p.members?.headline || null,
     comment_count: counts ? (counts[p.id] || 0) : 0,
   }
@@ -35,10 +36,14 @@ export async function GET(request) {
   if (!user) return Response.json({ error: 'Not signed in' }, { status: 401 })
   const db = serviceClient()
   const params = new URL(request.url).searchParams
+  if (params.has('preview')) {
+    const url = postLink(params.get('preview'))
+    const preview = url ? await fetchLinkPreview(url) : null
+    return Response.json({ preview }, { headers: { 'Cache-Control': 'private, no-store' } })
+  }
   const memberId = params.get('member_id')
   const forumId = params.get('forum_id')
 
-  let q = db.from('member_posts').select(SEL).eq('status', 'live').order('created_at', { ascending: false }).limit(50)
   if (forumId) {
     const discussion = await filmClubDiscussion(db, forumId)
     if (discussion && !filmClubDiscussionVisible(discussion)) return Response.json({ error: 'Forum not found' }, { status: 404 })
@@ -47,19 +52,27 @@ export async function GET(request) {
       const { data: m } = await db.from('members').select('role').eq('id', user.id).maybeSingle()
       if (!m || !['admin', 'social_admin'].includes(m.role)) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
     }
-    q = q.eq('forum_id', forumId)
-  } else if (memberId) {
-    q = q.eq('member_id', memberId).is('forum_id', null)
-  } else {
-    q = q.is('forum_id', null)
   }
-  let { data, error } = await q
-  if (error && (String(error.message).includes('forum_id') || error.code === '42703')) {
-    // forum_id column not added yet — fall back to the un-scoped query.
-    let q2 = db.from('member_posts').select(SEL.replace(', forum_id', '')).eq('status', 'live').order('created_at', { ascending: false }).limit(50)
-    if (memberId && !forumId) q2 = q2.eq('member_id', memberId)
-    if (forumId) return Response.json({ posts: [] }) // no forum posts possible pre-migration
-    const r = await q2; data = r.data; error = r.error
+
+  function list(columns, hasForumColumn = true) {
+    let query = db.from('member_posts').select(columns).eq('status', 'live').order('created_at', { ascending: false }).limit(50)
+    if (forumId) return query.eq('forum_id', forumId)
+    if (memberId) query = query.eq('member_id', memberId)
+    return hasForumColumn ? query.is('forum_id', null) : query
+  }
+
+  let columns = SEL
+  let hasForumColumn = true
+  let { data, error } = await list(columns)
+  while (error && ['42703', 'PGRST204'].includes(error.code)) {
+    const missing = ['edited_at', 'body_html', 'forum_id'].find(column =>
+      columns.includes(`, ${column},`) && String(error.message).includes(column))
+    if (!missing || (missing === 'forum_id' && forumId)) break
+    columns = columns.replace(`, ${missing},`, ',')
+    if (missing === 'forum_id') hasForumColumn = false
+    const result = await list(columns, hasForumColumn)
+    data = result.data
+    error = result.error
   }
   if (error) return Response.json({ error: error.message }, { status: 500 })
   const counts = await commentCounts(db, (data || []).map(p => p.id))
@@ -74,15 +87,28 @@ export async function POST(request) {
   const db = serviceClient()
   let b = {}
   try { b = await request.json() } catch {}
-  const body = (b.body || '').trim()
+  const html = typeof b.body_html === 'string' ? b.body_html : ''
+  if (html.length > 50000) return Response.json({ error: 'Too long' }, { status: 400 })
+  const sanitized = html ? sanitizePostHtml(html) : ''
+  const body = sanitized ? formattedPostText(sanitized) : (typeof b.body === 'string' ? b.body.trim() : '')
   const imageUrl = (b.image_url || '').trim() || null
-  const linkUrl = (b.link_url || '').trim() || null
+  const linkUrl = postLink(b.link_url) || null
   // Only accept embeddable YouTube/Vimeo URLs (normalized to a player URL).
   const videoUrl = b.video_url ? toEmbedUrl(b.video_url) : null
-  if (!body && !imageUrl && !linkUrl && !videoUrl) return Response.json({ error: 'Say something first' }, { status: 400 })
+  const inlineImage = sanitized.includes('<img ')
+  if (!body && !inlineImage && !imageUrl && !linkUrl && !videoUrl) return Response.json({ error: 'Say something first' }, { status: 400 })
   if (body.length > 5000) return Response.json({ error: 'Too long' }, { status: 400 })
 
-  const forumId = (b.forum_id || '').trim() || null
+  const editing = typeof b.edit_id === 'string' && b.edit_id
+  let existing
+  if (editing) {
+    const result = await db.from('member_posts').select('forum_id, link_url, link_title, link_description, link_image')
+      .eq('id', editing).eq('member_id', user.id).eq('status', 'live').maybeSingle()
+    if (result.error) return Response.json({ error: 'Could not load post' }, { status: 500 })
+    if (!result.data) return Response.json({ error: 'Post not found' }, { status: 404 })
+    existing = result.data
+  }
+  const forumId = editing ? existing.forum_id : (b.forum_id || '').trim() || null
   if (forumId) {
     const discussion = await filmClubDiscussion(db, forumId)
     if (discussion) {
@@ -96,14 +122,20 @@ export async function POST(request) {
   }
 
   const row = { member_id: user.id, body: body || null, image_url: imageUrl, video_url: videoUrl, link_url: linkUrl }
+  if (editing || sanitized) row.body_html = body || inlineImage ? sanitized || null : null
   if (forumId) row.forum_id = forumId
-  // Fetch a preview for the link (best effort).
-  if (linkUrl) {
-    const preview = await fetchLinkPreview(linkUrl)
-    if (preview) { row.link_title = preview.title; row.link_description = preview.description; row.link_image = preview.image }
-  }
+  const preview = linkUrl && (existing?.link_url === linkUrl
+    ? { title: existing.link_title, description: existing.link_description, image: existing.link_image }
+    : await fetchLinkPreview(linkUrl))
+  row.link_title = preview?.title || null
+  row.link_description = preview?.description || null
+  row.link_image = linkUrl ? postLink(b.link_image) || preview?.image || null : null
 
-  let { data, error } = await db.from('member_posts').insert(row).select(SEL).single()
+  const write = editing
+    ? db.from('member_posts').update({ ...row, edited_at: new Date().toISOString() })
+      .eq('id', editing).eq('member_id', user.id).eq('status', 'live')
+    : db.from('member_posts').insert(row)
+  const { data, error } = await write.select(SEL).single()
   if (error && forumId && (String(error.message).includes('forum_id') || error.code === '42703')) {
     return Response.json({ error: 'Run the forum-posts migration first.' }, { status: 500 })
   }

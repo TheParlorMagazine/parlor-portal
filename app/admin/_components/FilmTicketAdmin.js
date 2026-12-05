@@ -1,4 +1,6 @@
 'use client'
+
+import { easternDateTime } from '../../../lib/easternTime'
 import { useEffect, useRef, useState } from 'react'
 import { filmClubRequest } from '../../../lib/filmClubRequest'
 import { ticketPricing, filmMoney, FILM_CURRENCIES, currencyExponent } from '../../../lib/filmTicketPricing'
@@ -162,7 +164,7 @@ export function FilmTicketManagement({screening,overview=false}) {
   </dl><label><input aria-label={`Select ${t.member?.email}`} type="checkbox" checked={bulkIds.includes(t.id)} onChange={e=>setBulkIds(ids=>e.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/>Select for shared access</label></details>
  </article>):<p className={styles.buyerEmpty}>{tickets.length?'No purchases match your search.':'No member tickets purchased yet.'}</p>}</div>}
  {selected&&<div className={styles.form}><h3>{selected.member?.full_name || selected.member?.email}</h3><p>Viewing credentials are private. Enter the provider-issued URL and instructions when assigning or replacing access.</p><select value={patch.fulfillment_status} onChange={e=>setPatch({...patch,fulfillment_status:e.target.value})}>{['awaiting_access','external_ticket_purchased','private_license_selected','access_assigned','cancelled','expired','failed'].map(s=><option key={s}>{s}</option>)}</select>{['viewing_url','instructions','fulfillment_notes','access_expires_at'].map(key=><label key={key}>{key.replaceAll('_',' ')}<input value={patch[key] || ''} onChange={e=>setPatch({...patch,[key]:e.target.value || null})}/></label>)}<button disabled={busy} onClick={()=>act('fulfillment')}>Save fulfillment / new access version</button>{<button disabled={busy||!bulkIds.length} onClick={()=>act('bulk')}>Assign current access to selected tickets</button>}<button disabled={busy} onClick={()=>act('send')}>Send viewing instructions</button><button disabled={busy} onClick={()=>act('remind')}>Send screening reminder</button><p>To explicitly resend, save a new access version with the authorized link, then send instructions. Retrying send for the same version does not duplicate an accepted email.</p><label>Refund amount ({selected.currency.toUpperCase()})<input type="number" min="0" step={currencyExponent(selected.currency)>0?'0.01':'1'} value={refund} onChange={e=>{setRefund(e.target.value);operation.current=null}}/></label><button disabled={busy||!refund} onClick={()=>{if(window.confirm('Refund this screening ticket payment? Membership is unchanged.'))act('refund')}}>Refund ticket payment</button></div>}
- {selected&&<details><summary>Ticket audit history</summary>{audit.filter(a=>a.ticket_id===selected.id).map((a,i)=><p key={i}>{new Date(a.created_at).toLocaleString()} · {a.action} · {a.actor_id || 'System'}</p>)}</details>}
+ {selected&&<details><summary>Ticket audit history</summary>{audit.filter(a=>a.ticket_id===selected.id).map((a,i)=><p key={i}>{easternDateTime(a.created_at)} · {a.action} · {a.actor_id || 'System'}</p>)}</details>}
  {error&&<p role="status">{error}</p>}
  </section>
 }

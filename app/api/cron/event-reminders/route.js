@@ -34,7 +34,7 @@ async function run(request) {
   const soon = new Date(now.getTime() + 24 * 3600 * 1000).toISOString()
 
   const { data: events } = await db.from('events')
-    .select('id, title, starts_at, forum_id, blurb, location_type, location')
+    .select('id, title, starts_at, forum_id, blurb, location_type, location, join_url')
     .eq('status', 'published').gte('starts_at', now.toISOString()).lte('starts_at', soon)
   if (!events || events.length === 0) return Response.json({ ok: !filmClubReminders.error, sent: 0, filmClub, filmClubReminders })
 
@@ -88,7 +88,7 @@ async function run(request) {
         const result = await sendEventReminderEmail({
           to: email,
           name: (recipient.full_name || 'there').split(' ')[0],
-          event: e,
+          event: screeningIds.has(e.id) ? { ...e, join_url: null } : e,
           siteUrl: SITE,
         })
 

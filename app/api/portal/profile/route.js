@@ -31,6 +31,9 @@ export async function PATCH(request) {
     return Response.json({ error: 'No editable fields' }, { status: 400 })
   }
   if ('newsletter_subscribed' in patch) {
+    if (patch.newsletter_subscribed === true && !user.email_confirmed_at) {
+      return Response.json({ error: 'Confirm your email before subscribing.' }, { status: 403 })
+    }
     if(typeof patch.newsletter_subscribed!=='boolean')return Response.json({error:'Invalid email preference'},{status:400})
     patch.unsubscribed_at=patch.newsletter_subscribed?null:new Date().toISOString()
   }

@@ -58,7 +58,7 @@ function Badge({ text, style: s }) {
 }
 
 // ── Subscriber Profile Modal ──────────────────────────────────
-function SubscriberProfile({ member, onClose, onUpdate, supabase }) {
+function SubscriberProfile({ member, onClose, onUpdate, onRemove, supabase }) {
   const [tab, setTab] = useState('overview')
   const [note, setNote] = useState('')
   const [notes, setNotes] = useState(member.notes || '')
@@ -204,7 +204,7 @@ function SubscriberProfile({ member, onClose, onUpdate, supabase }) {
               {!hasWelcomeBeenSent(member) && !welcomeAccepted && <button type="button" disabled={sendingWelcome} onClick={recoverWelcome} style={{ ...inputStyle, marginBottom: 12, cursor: 'pointer' }}>{sendingWelcome ? 'Sending welcome…' : 'Send missed welcome email'}</button>}
               {welcomeNotice && <p role="status" style={{ fontSize: 13 }}>{welcomeNotice}</p>}
 
-              <SubscriberActions key={member.id} member={member} supabase={supabase} onUpdate={onUpdate} />
+              <SubscriberActions key={member.id} member={member} supabase={supabase} onUpdate={onUpdate} onRemove={onRemove} />
 
               {/* Notes */}
               <div>
@@ -567,6 +567,11 @@ export default function SubscribersSection({ supabase }) {
           member={profileMember}
           supabase={supabase}
           onClose={() => setProfileId(null)}
+          onRemove={id => {
+            setAll(prev => prev.filter(m => m.id !== id))
+            setSelected(prev => new Set([...prev].filter(selectedId => selectedId !== id)))
+            setProfileId(null)
+          }}
           onUpdate={updated => setAll(prev => prev.map(m => m.id === updated.id ? updated : m))}
         />
       )}
