@@ -18,8 +18,8 @@ export default function FeaturedEvents({ events = [], upcoming = [], series }) {
           <div className={styles.copy}>
             <time className={styles.date} dateTime={featured.starts_at}>{publicEventWhen(featured.starts_at)}</time>
             {!series && <h2>{featured.title}</h2>}
-            {featured.blurb && <p>{featured.blurb}</p>}
-            {series && <EventSeriesHost series={series} />}
+            {featured.blurb && <p className={styles.featureBlurb}>{featured.blurb}</p>}
+            {series && <EventSeriesHost series={series} showDescription={false} />}
             <div className={styles.featureActions}>
               <a className={styles.action} href={publicEventPath(featured)} aria-label={`Event details for ${featured.title}`}>Event details →</a>
               {!others.length && <a className={styles.all} href="/events">All events →</a>}
