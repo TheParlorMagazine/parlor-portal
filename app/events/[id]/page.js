@@ -52,11 +52,14 @@ export default async function PublicEventPage({ params }) {
             </p>
             {series ? (
               <section className={styles.series} aria-labelledby="event-series-title">
-                {seriesImage && <img className={styles.seriesImage} src={seriesImage} alt="" />}
-                <div>
-                  <h2 id="event-series-title">The Parlor’s {SERIES_NAME}</h2>
-                  <p>A recurring series from The Parlor.</p>
-                  <p>{series.description || SERIES_DESCRIPTION}</p>
+                <span className={styles.seriesEyebrow}>Hosted by</span>
+                <div className={styles.seriesContent}>
+                  {seriesImage && <img className={styles.seriesImage} src={seriesImage} alt="" />}
+                  <div>
+                    <h2 id="event-series-title">{SERIES_NAME}</h2>
+                    <p>A recurring series from The Parlor.</p>
+                    <p>{series.description || SERIES_DESCRIPTION}</p>
+                  </div>
                 </div>
               </section>
             ) : event.host_name && <p>Hosted by {event.host_name}</p>}
