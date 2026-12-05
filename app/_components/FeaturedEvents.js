@@ -15,8 +15,8 @@ export default function FeaturedEvents({ events = [], upcoming = [] }) {
         <article className={styles.feature}>
           {featured.cover_image_url && <img className={styles.poster} src={featured.cover_image_url} alt="" />}
           <div className={styles.copy}>
+            <h2>{featured.title}</h2>
             <time className={styles.date} dateTime={featured.starts_at}>{publicEventWhen(featured.starts_at)}</time>
-            {!featured.cover_image_url && <h2>{featured.title}</h2>}
             {featured.blurb && <p className={styles.featureBlurb}>{featured.blurb}</p>}
             <div className={styles.featureActions}>
               <a className={styles.action} href={publicEventPath(featured)} aria-label={`Event details for ${featured.title}`}>Event details →</a>
