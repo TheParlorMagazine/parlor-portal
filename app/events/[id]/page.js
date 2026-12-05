@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import SiteHeader from '../../_components/SiteHeader'
 import PublicEventHero from '../../_components/PublicEventHero'
+import FilmTrailer, { getTrailerEmbed } from '../../_components/FilmTrailer'
 import SiteFooter from '../../_components/SiteFooter'
 import styles from '../../_components/publicEvents.module.css'
 import { serviceClient } from '../../../lib/apiAuth'
@@ -33,7 +34,11 @@ export async function generateMetadata({ params }) {
 export default async function PublicEventPage({ params }) {
   const event = await loadEvent((await params).id)
   if (!event) notFound()
-  const series = await loadSeries(event.host_name)
+  const [series, { data: screening }] = await Promise.all([
+    loadSeries(event.host_name),
+    serviceClient().from('film_club_screenings').select('trailer_url').eq('event_id', event.id).maybeSingle(),
+  ])
+  const trailer = getTrailerEmbed(screening?.trailer_url)
   const seriesImage = series?.avatar_url || series?.cover_image_url
   const location = publicEventLocation(event)
   const ended = Date.parse(event.ends_at || event.starts_at) < Date.now()
@@ -64,10 +69,20 @@ export default async function PublicEventPage({ params }) {
               </section>
             ) : event.host_name && <p>Hosted by {event.host_name}</p>}
           </PublicEventHero>
-          {(event.description || event.blurb) && <p className={styles.description}>{event.description || event.blurb}</p>}
-          {ended ? <p>This event has ended.</p> : (
-            <a className={styles.action} href={`/events/${event.id}/register`}>Registration →</a>
-          )}
+          <div className={trailer ? styles.screeningBody : undefined}>
+            <div>
+              {(event.description || event.blurb) && <p className={styles.description}>{event.description || event.blurb}</p>}
+              {ended ? <p>This event has ended.</p> : (
+                <a className={styles.action} href={`/events/${event.id}/register`}>Registration →</a>
+              )}
+            </div>
+            {trailer && (
+              <aside className={styles.screeningTrailer} aria-labelledby="event-trailer-title">
+                <h2 id="event-trailer-title">Trailer</h2>
+                <FilmTrailer src={trailer} title={event.title} poster={event.cover_image_url} />
+              </aside>
+            )}
+          </div>
         </article>
       </main>
       <SiteFooter />
