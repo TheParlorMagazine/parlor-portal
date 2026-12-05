@@ -169,7 +169,7 @@ function Hub() {
     }))
   }, [supabase])
 
-  const nextEvent = events.items[0] || null
+  const [nextEvent, ...otherEvents] = events.items
   const libCount = !book ? 4 : 3
   const newest = lib.items.slice(0, libCount)
 
@@ -209,8 +209,18 @@ function Hub() {
         .hub-book-author { font-size:12.5px; color:var(--muted); }
 
         /* Full-width event feature */
-        .hub-event { display:flex; gap:20px; border:1px solid var(--border); border-radius:12px; padding:18px; background:#fff; align-items:center; transition:border-color 0.15s; }
-        a.hub-event:hover { border-color:var(--pinkborder); }
+        .hub-event-strip { display:flex; gap:24px; border:1px solid var(--border); border-radius:12px; padding:18px; background:#fff; }
+        .hub-event { display:flex; gap:20px; align-items:center; min-width:0; flex:1; }
+        .hub-upcoming { flex:0 0 28%; min-width:0; border-left:1px solid var(--border); padding-left:24px; }
+        .hub-upcoming h2 { font-size:16px; margin:0; }
+        .hub-upcoming ul { list-style:none; margin:0; padding:0; }
+        .hub-upcoming li { margin-top:12px; }
+        .hub-upcoming li a { text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+        .hub-upcoming time { display:block; }
+        @media (max-width:1000px) {
+          .hub-event-strip { flex-direction:column; }
+          .hub-upcoming { border-left:0; border-top:1px solid var(--border); padding:16px 0 0; }
+        }
         .hub-event-cover { display:block; width:220px; max-width:40%; height:auto; max-height:260px; border-radius:9px; object-fit:contain; flex-shrink:0; }
         .hub-event-date { width:132px; height:132px; border-radius:11px; background:var(--goldlight); display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; }
         .hub-event-date .m { font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:#b26a00; font-weight:600; }
@@ -346,20 +356,43 @@ function Hub() {
       {/* Full-width event feature */}
       <div style={{ marginTop: 22 }}>
         {nextEvent ? (
-          <a className="hub-event" href={`/portal/events/${nextEvent.id}`}>
-            {nextEvent.cover_image_url
-              ? <img className="hub-event-cover" src={nextEvent.cover_image_url} alt="" />
-              : (() => { const dt = nextEvent.starts_at ? new Date(nextEvent.starts_at) : null; return (
-                  <div className="hub-event-date">{dt ? <><span className="m">{dt.toLocaleDateString('en-US', { month: 'short', timeZone: EASTERN_TIME_ZONE })}</span><span className="d">{dt.toLocaleDateString('en-US', { day: 'numeric', timeZone: EASTERN_TIME_ZONE })}</span></> : <span className="m">TBA</span>}</div>
-                ) })()}
-            <div className="hub-event-body">
-              <div className="hub-label">Next event{nextEvent.my_status === 'going' ? ' · ✓ Going' : ''}</div>
-              <div className="hub-event-title">{nextEvent.title}</div>
-              <div className="hub-event-meta">{nextEvent.starts_at ? new Date(nextEvent.starts_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) + ' · ' + new Date(nextEvent.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' }) : ''}{nextEvent.going_count ? ` · ${nextEvent.going_count} going` : ''}</div>
-              {nextEvent.blurb?.trim() && <p className="hub-event-blurb">{nextEvent.blurb}</p>}
-              <span className="hub-event-action">{nextEvent.my_status === 'going' ? 'View details →' : 'RSVP →'}</span>
-            </div>
-          </a>
+          <div className="hub-event-strip">
+            <a className="hub-event" href={`/portal/events/${nextEvent.id}`}>
+              {nextEvent.cover_image_url
+                ? <img className="hub-event-cover" src={nextEvent.cover_image_url} alt="" />
+                : (() => { const dt = nextEvent.starts_at ? new Date(nextEvent.starts_at) : null; return (
+                    <div className="hub-event-date">{dt ? <><span className="m">{dt.toLocaleDateString('en-US', { month: 'short', timeZone: EASTERN_TIME_ZONE })}</span><span className="d">{dt.toLocaleDateString('en-US', { day: 'numeric', timeZone: EASTERN_TIME_ZONE })}</span></> : <span className="m">TBA</span>}</div>
+                  ) })()}
+              <div className="hub-event-body">
+                <div className="hub-label">Next event{nextEvent.my_status === 'going' ? ' · ✓ Going' : ''}</div>
+                <div className="hub-event-title">{nextEvent.title}</div>
+                <div className="hub-event-meta">{nextEvent.starts_at ? new Date(nextEvent.starts_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) + ' · ' + new Date(nextEvent.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' }) : ''}{nextEvent.going_count ? ` · ${nextEvent.going_count} going` : ''}</div>
+                {nextEvent.blurb?.trim() && <p className="hub-event-blurb">{nextEvent.blurb}</p>}
+                <span className="hub-event-action">{nextEvent.my_status === 'going' ? 'View details →' : 'RSVP →'}</span>
+              </div>
+            </a>
+            {otherEvents.length > 0 && (
+              <section className="hub-upcoming" aria-labelledby="hub-upcoming-heading">
+                <h2 id="hub-upcoming-heading">Other upcoming events</h2>
+                <ul>
+                  {otherEvents.map(event => (
+                    <li key={event.id}>
+                      <a href={`/portal/events/${event.id}`}>{event.title}</a>
+                      {event.starts_at && (
+                        <time className="hub-event-meta" dateTime={event.starts_at}>
+                          {new Date(event.starts_at).toLocaleString('en-US', {
+                            month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+                            timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric',
+                          })}
+                        </time>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <a className="hub-event-action" href="/portal/events">All events →</a>
+              </section>
+            )}
+          </div>
         ) : null}
       </div>
 
