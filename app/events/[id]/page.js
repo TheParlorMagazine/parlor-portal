@@ -66,7 +66,7 @@ export default async function PublicEventPage({ params }) {
           </PublicEventHero>
           {(event.description || event.blurb) && <p className={styles.description}>{event.description || event.blurb}</p>}
           {ended ? <p>This event has ended.</p> : (
-            <a className={styles.action} href={`/portal/events/${event.id}`}>Registration →</a>
+            <a className={styles.action} href={`/events/${event.id}/register`}>Registration →</a>
           )}
         </article>
       </main>
