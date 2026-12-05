@@ -4,7 +4,7 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
  const out=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'featured-events-')),'ui.js')
  await build({stdin:{resolveDir:process.cwd(),loader:'jsx',contents:`import React from 'react';import{createRoot}from'react-dom/client';import Featured from './app/_components/FeaturedEvents';createRoot(document.getElementById('root')).render(<Featured events={window.events.slice(0,1)} upcoming={window.events}/>);`},outfile:out,bundle:true,jsx:'automatic',loader:{'.js':'jsx'}})
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']})
- try {for(const width of [1440,390])for(const count of [1,2,3]){
+ try {for(const width of [1440,820,390])for(const count of [1,2,3]){
   const page=await browser.newPage({viewport:{width,height:1100}})
   await page.setContent('<style>body{margin:0;--black:#0a0a0a;--white:white;--pink:#f2b8c6;--border:#333;--card-border:#333;--muted:#aaa;--grey:#ccc}</style><div id="root"></div>')
   await page.evaluate((count)=>{window.events=Array.from({length:count},(_,i)=>({id:String(i),title:'A Butterfly has Been Released',blurb:'Documentaries and conversations beyond the credits.',starts_at:'2099-01-21T18:00:00Z',cover_image_url:'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800" height="450"%3E%3Crect width="800" height="450" fill="%23813b54"/%3E%3C/svg%3E'}))},count)
@@ -14,20 +14,19 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
   await feature.waitFor()
   assert.equal(await feature.getByRole('link',{name:'Event details'}).getAttribute('href'),'/events/0')
   assert.equal(await page.getByText('Featured Event',{exact:true}).count(),0)
-  assert.equal(await page.getByRole('link',{name:'All events'}).getAttribute('href'),'/events')
+  if(width>1024 || count===1)assert.equal(await page.getByRole('link',{name:'All events'}).getAttribute('href'),'/events')
   const cover=feature.locator('img')
   assert.equal(await cover.evaluate(node=>getComputedStyle(node).objectFit),'contain')
   const sidebar=page.getByRole('region',{name:'Other upcoming events'})
-  assert.equal(await sidebar.count(),count>1?1:0)
-  if(count>1){
+  assert.equal(await sidebar.count(),count>1&&width>1024?1:0)
+  if(count>1&&width>1024){
    assert.equal(await sidebar.locator('li').count(),count-1)
    assert.equal(await sidebar.locator('img').count(),1)
    assert.equal(await sidebar.locator('li a').first().getAttribute('href'),'/events/1')
    const main=await feature.boundingBox(),side=await sidebar.boundingBox()
-   if(width===1440)assert.ok(side.x>=main.x+main.width-1)
-   else assert.ok(side.y>=main.y+main.height-1)
+   assert.ok(side.x>=main.x+main.width-1)
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.close()
- } console.log('PASS: public event links, contained artwork, sidebar banner and mobile stacking') }finally{await browser.close()}
+ } console.log('PASS: public event links, contained artwork, desktop sidebar and mobile/tablet visibility') }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
