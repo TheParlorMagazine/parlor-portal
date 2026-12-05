@@ -1,5 +1,8 @@
 'use client'
 
+import PostEditor from './PostEditor'
+import formatting from './postFormatting.module.css'
+import { sanitizePostHtml } from '../../../lib/postFormatting'
 import CommentingControls from './CommentingControls'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createClient } from '../../../lib/supabase'
@@ -133,7 +136,9 @@ function PostCard({ p, currentUserId, me, auth, onRemove, onReport, commentsClos
               ? <button style={linkBtn} onClick={() => onRemove(p.id)}>Delete</button>
               : <button style={linkBtn} onClick={() => onReport(p.id)}>Report</button>}
           </div>
-          {p.body && <div style={{ fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: '#222', marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{p.body}</div>}
+          {p.body_html ? (
+            <div className={formatting.formatted} style={{ fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: '#222', marginTop: 6 }} dangerouslySetInnerHTML={{ __html: sanitizePostHtml(p.body_html) }} />
+          ) : p.body && <div style={{ fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: '#222', marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{p.body}</div>}
           {p.image_url && <img src={p.image_url} alt="" style={{ marginTop: 10, maxWidth: '100%', borderRadius: 10, display: 'block' }} />}
           {p.video_url && <VideoEmbed src={p.video_url} />}
           <LinkCard link={p.link} />
@@ -175,6 +180,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
   const [loading, setLoading] = useState(true)
   const [composing, setComposing] = useState(false)
   const [text, setText] = useState('')
+  const [html, setHtml] = useState('')
   const [image, setImage] = useState('')
   const [videoInput, setVideoInput] = useState('')
   const [showVideo, setShowVideo] = useState(false)
@@ -211,7 +217,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
     } finally { setUploading(false) }
   }
 
-  function resetComposer() { setText(''); setImage(''); setVideoInput(''); setShowVideo(false); setComposing(false) }
+  function resetComposer() { setText(''); setHtml(''); setImage(''); setVideoInput(''); setShowVideo(false); setComposing(false) }
 
   async function submit() {
     if (busy || (!text.trim() && !image && !videoEmbed)) return
@@ -219,7 +225,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
     // Don't double up a link card when a video is attached.
     const link = !videoInput && (text.match(URL_RE)?.[1] || null)
     try {
-      const res = await fetch('/api/portal/posts', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await auth()) }, body: JSON.stringify({ body: text.trim(), image_url: image || null, video_url: videoInput || null, link_url: link, forum_id: forumId || null }) })
+      const res = await fetch('/api/portal/posts', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await auth()) }, body: JSON.stringify({ body: text.trim(), body_html: html || null, image_url: image || null, video_url: videoInput || null, link_url: link, forum_id: forumId || null }) })
       if (res.ok) { const d = await res.json(); setPosts(p => [d.post, ...p]); resetComposer() }
     } finally { setBusy(false) }
   }
@@ -268,8 +274,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
                 <Avatar name={me.full_name} src={me.avatar_url} size={44} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>{me.full_name || 'You'}</div>
-                  <textarea autoFocus value={text} onChange={e => setText(e.target.value)} rows={4} placeholder="What are you thinking? Share with The Parlor…"
-                    style={{ width: '100%', border: 'none', outline: 'none', resize: 'vertical', fontFamily: SERIF, fontSize: 16, background: 'transparent', color: 'var(--ink)', boxSizing: 'border-box', marginTop: 4 }} />
+                  <PostEditor onChange={(text, html) => { setText(text); setHtml(html) }} />
                 </div>
               </div>
               {image && (
