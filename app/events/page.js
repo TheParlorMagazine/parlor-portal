@@ -3,7 +3,7 @@ import SiteFooter from '../_components/SiteFooter'
 import styles from '../_components/publicEvents.module.css'
 import { serviceClient } from '../../lib/apiAuth'
 import { EASTERN_TIME_ZONE } from '../../lib/easternTime'
-import { listPublicEvents, publicEventWhen } from '../../lib/publicEvents'
+import { listPublicEvents, publicEventPath, publicEventWhen } from '../../lib/publicEvents'
 
 export const metadata = { title: 'Events | The Parlor' }
 export const dynamic = 'force-dynamic'
@@ -33,7 +33,7 @@ export default async function PublicEventsPage() {
               <li key={event.id}>
                 <EventDateCard startsAt={event.starts_at} />
                 <div className={styles.listCopy}>
-                  <h2><a href={`/events/${event.id}`}>{event.title}</a></h2>
+                  <h2><a href={publicEventPath(event)}>{event.title}</a></h2>
                   {event.blurb && <p>{event.blurb}</p>}
                 </div>
               </li>
