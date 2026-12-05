@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import SiteHeader from '../../_components/SiteHeader'
+import PublicEventHero from '../../_components/PublicEventHero'
 import SiteFooter from '../../_components/SiteFooter'
 import styles from '../../_components/publicEvents.module.css'
 import { serviceClient } from '../../../lib/apiAuth'
@@ -27,10 +28,11 @@ export default async function PublicEventPage({ params }) {
       <main className={styles.page}>
         <a href="/events">← All events</a>
         <article>
-          {event.cover_image_url && <img className={styles.detailCover} src={event.cover_image_url} alt="" />}
-          <h1>{event.title}</h1>
-          <time dateTime={event.starts_at}>{publicEventWhen(event.starts_at)}</time>
-          <p>{publicEventLocation(event)}{event.host_name && ` · Hosted by ${event.host_name}`}</p>
+          <PublicEventHero key={event.cover_image_url} image={event.cover_image_url}>
+            <h1>{event.title}</h1>
+            <time dateTime={event.starts_at}>{publicEventWhen(event.starts_at)}</time>
+            <p>{publicEventLocation(event)}{event.host_name && ` · Hosted by ${event.host_name}`}</p>
+          </PublicEventHero>
           {(event.description || event.blurb) && <p className={styles.description}>{event.description || event.blurb}</p>}
           {ended ? <p>This event has ended.</p> : (
             <a className={styles.action} href={`/portal/events/${event.id}`}>Registration →</a>
