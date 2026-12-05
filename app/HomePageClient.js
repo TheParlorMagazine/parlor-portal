@@ -1848,7 +1848,7 @@ export default function HomePageClient({ initial = {} }) {
         </section>
       )}
 
-      <FeaturedEvents events={initial.events} upcoming={initial.publicUpcomingEvents} />
+      <FeaturedEvents events={initial.events} upcoming={initial.publicUpcomingEvents} series={initial.featuredSeries} />
 
       {/* ── ARTICLE CAROUSEL ── (memoized above so hero re-renders don't touch it) */}
       {carouselSection}
