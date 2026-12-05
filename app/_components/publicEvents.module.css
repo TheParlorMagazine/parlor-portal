@@ -109,8 +109,24 @@
 
 .list li + li { border-top: 1px solid #f2c8d3; padding-top: 20px; }
 
-.listArt { flex: 0 0 min(36%, 280px); min-width: 0; }
-.listArt img { display: block; width: 100%; max-height: 240px; object-fit: contain; object-position: left top; }
+.dateCard {
+  flex: 0 0 clamp(80px, 16vw, 100px);
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-height: 82px;
+  padding: 8px 4px;
+  box-sizing: border-box;
+  text-align: center;
+  background: #fcf4f6;
+  border: 1px solid #f2c8d3;
+  border-radius: 9px;
+  font-size: .75rem;
+  color: #644c54;
+}
+
+.dateCard span:first-child { text-transform: uppercase; letter-spacing: .09em; font-weight: 700; }
+.dateCard strong { font-family: 'Playfair Display', Georgia, serif; font-size: 1.65rem; line-height: 1.15; color: #141414; }
 .listCopy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .listCopy p { max-width: 65ch; line-height: 1.55; }
 .list h2 { margin: 0 0 8px; }
