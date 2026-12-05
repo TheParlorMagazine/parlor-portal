@@ -134,6 +134,48 @@ function slideHTML(it, idx) {
   </div>`
 }
 
+function AnnouncementHero({ banner }) {
+  const sectionRef = useRef(null)
+  const imageRef = useRef(null)
+
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { el.classList.add('hb-section--visible'); obs.disconnect() } },
+      { threshold: 0.1 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [banner])
+
+  useEffect(() => {
+    const img = imageRef.current
+    if (!img || !banner?.image_url) return
+    img.style.opacity = '0'
+    img.style.transition = 'opacity 1.4s ease'
+    const t = setTimeout(() => { img.style.opacity = '1' }, 120)
+    return () => clearTimeout(t)
+  }, [banner?.image_url])
+
+  return (
+    <section ref={sectionRef} className="home-banner">
+      <div className="home-banner-left">
+        <div className="home-banner-inner">
+          {banner.kicker && <div className="home-banner-eyebrow">{banner.kicker}</div>}
+          {banner.headline && <h2 className="home-banner-head">{banner.headline}</h2>}
+          {banner.message && <p className="home-banner-desc">{banner.message}</p>}
+          {banner.cta_label && <a href={banner.cta_href || '#'} className="home-banner-cta">{banner.cta_label}</a>}
+        </div>
+      </div>
+      <div className="home-banner-right">
+        {banner.image_url && <img ref={imageRef} className="home-banner-img" src={banner.image_url} alt="" />}
+        <div className="home-banner-grad" />
+      </div>
+    </section>
+  )
+}
+
 export default function HomePageClient({ initial = {} }) {
   const { cart } = useCart()
   const [announceVisible, setAnnounceVisible] = useState(true)
@@ -171,8 +213,6 @@ export default function HomePageClient({ initial = {} }) {
   const navScrollRef = useRef(null)
   const [navCanLeft, setNavCanLeft] = useState(false)
   const [navCanRight, setNavCanRight] = useState(false)
-  const homeBannerRef = useRef(null)
-  const homeBannerImgRef = useRef(null)
   const supabase = createClient()
 
   useEffect(() => {
@@ -376,25 +416,6 @@ export default function HomePageClient({ initial = {} }) {
     return () => obs.disconnect()
   }, [competitionData])
 
-  useEffect(() => {
-    const el = homeBannerRef.current
-    if (!el) return
-    const obs = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { el.classList.add('hb-section--visible'); obs.disconnect() } },
-      { threshold: 0.1 }
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [homeBanner])
-
-  useEffect(() => {
-    const img = homeBannerImgRef.current
-    if (!img || !homeBanner?.image_url) return
-    img.style.opacity = '0'
-    img.style.transition = 'opacity 1.4s ease'
-    const t = setTimeout(() => { img.style.opacity = '1' }, 120)
-    return () => clearTimeout(t)
-  }, [homeBanner?.image_url])
 
   const items = articles.filter(a => !a.featured).sort((a, b) => parseDateSafe(b.date) - parseDateSafe(a.date))
   const slidesHTML = items.map(slideHTML).join('')
@@ -1803,22 +1824,7 @@ export default function HomePageClient({ initial = {} }) {
       {/* PRINT HERO now lives as a first-load popup (below) → /print landing page. */}
 
       {/* ── HOMEPAGE ANNOUNCEMENT BANNER ── (admin-managed; hidden until set) */}
-      {homeBanner && (
-        <section ref={homeBannerRef} className="home-banner">
-          <div className="home-banner-left">
-            <div className="home-banner-inner">
-              {homeBanner.kicker && <div className="home-banner-eyebrow">{homeBanner.kicker}</div>}
-              {homeBanner.headline && <h2 className="home-banner-head">{homeBanner.headline}</h2>}
-              {homeBanner.message && <p className="home-banner-desc">{homeBanner.message}</p>}
-              {homeBanner.cta_label && <a href={homeBanner.cta_href || '#'} className="home-banner-cta">{homeBanner.cta_label}</a>}
-            </div>
-          </div>
-          <div className="home-banner-right">
-            {homeBanner.image_url && <img ref={homeBannerImgRef} className="home-banner-img" src={homeBanner.image_url} alt="" />}
-            <div className="home-banner-grad" />
-          </div>
-        </section>
-      )}
+      {homeBanner && <AnnouncementHero banner={homeBanner} />}
 
       <FeaturedEvents events={initial.events} upcoming={initial.publicUpcomingEvents} scrolling={ribbonScrolling} />
 
@@ -1826,7 +1832,8 @@ export default function HomePageClient({ initial = {} }) {
       {carouselSection}
 
       {/* ── COMPETITION — admin-managed (placement: competition) ── */}
-      {competitionData && (
+      {competitionData?.use_hero_layout && <AnnouncementHero banner={competitionData} />}
+      {competitionData && !competitionData.use_hero_layout && (
         <section ref={compSectionRef} className={`competition${competitionData.image_url ? ' competition--img' : ''}`}>
           <div className={competitionData.image_url ? 'comp-left--img' : undefined}>
             {competitionData.kicker && <div className="comp-eyebrow">{competitionData.kicker}</div>}

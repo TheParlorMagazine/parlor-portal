@@ -19,7 +19,7 @@ const FIELDS = ['kicker', 'headline', 'message', 'cta_label', 'cta_href', 'type'
 const NEWER = ['image_url', 'placement']
 async function saveResilient(query, patch, buildRetry) {
   let { data, error } = await query(patch)
-  if (error && patch.placement !== SHOP_POPUP_PLACEMENT && patch.placement !== SIDEBAR_PLACEMENT && NEWER.some(c => new RegExp(c).test(error.message || ''))) {
+  if (error && !patch.use_hero_layout && patch.placement !== SHOP_POPUP_PLACEMENT && patch.placement !== SIDEBAR_PLACEMENT && NEWER.some(c => new RegExp(c).test(error.message || ''))) {
     const rest = { ...patch }; NEWER.forEach(c => delete rest[c])
     const r = await buildRetry(rest); data = r.data; error = r.error
   }
@@ -46,7 +46,8 @@ export async function POST(request) {
   const g = await gate(request); if (g.error) return g.error
   let b = {}; try { b = await request.json() } catch {}
   if(b.placement===SIDEBAR_PLACEMENT){const result=await saveArticleSidebar(g.db,b);return Response.json(result.error?{error:result.error}:{announcement:result.announcement},{status:result.status})}
-  const patch = { ...pick(b), type: pick(b).type || 'general' }
+  const patch = { ...pick(b), type: b.type || 'general' }
+  if (patch.placement === 'competition' && b.use_hero_layout === true) patch.use_hero_layout = true
   try{validateShopPopup(patch)}catch(error){return Response.json({error:error.message},{status:400})}
   if(patch.placement===SHOP_POPUP_PLACEMENT){
     const existing=await g.db.from('announcements').select('id').eq('placement',SHOP_POPUP_PLACEMENT).order('sort',{ascending:true}).order('created_at',{ascending:false}).limit(1)

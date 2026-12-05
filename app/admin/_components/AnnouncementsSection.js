@@ -68,6 +68,7 @@ function AnnouncementModal({ token, item, supabase, defaultPlacement = 'ribbon',
   const [msg, setMsg] = useState(null)
   const [drag, setDrag] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const savedId = useRef(item?.id)
   const dedupeRef = useRef(null)
   const set = (k, v) => setF(s => ({ ...s, [k]: v }))
 
@@ -94,14 +95,21 @@ function AnnouncementModal({ token, item, supabase, defaultPlacement = 'ribbon',
     }
     if(isShop){base.image_url=mediaMode==='custom'?encodePopupMedia(mediaItems):null;try{if(mediaMode==='custom'&&!mediaItems.length)throw Error('Add media or choose the original animation.');validateShopPopup(base)}catch(error){setBusy(false);setMsg(error.message);return}}
     const payload = { ...base }
-    if (item?.id) payload.id = item.id
+    if (savedId.current) payload.id = savedId.current
     const tok = await token()
-    const res = await fetch('/api/admin/announcements', { method: item?.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify(payload) })
+    const res = await fetch('/api/admin/announcements', { method: savedId.current ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify(payload) })
     if (!res.ok) { setBusy(false); const d = await res.json().catch(() => ({})); setMsg(d.error || 'Could not save.'); return }
-    if (copyToOther) {
-      const copy = { ...base, placement: copyTarget }
+    const saved = await res.json()
+    savedId.current = saved.announcement?.id || savedId.current
+    if (copyToOther && isCopyable) {
+      const copy = { ...base, placement: copyTarget, ...(isHome ? { use_hero_layout: true } : {}) }
       delete copy.id
-      await fetch('/api/admin/announcements', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify(copy) })
+      const copyRes = await fetch('/api/admin/announcements', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify(copy) })
+      if (!copyRes.ok) {
+        const result = await copyRes.json().catch(() => ({}))
+        setMsg(`Original saved. Could not create the copy. ${result.error || 'Please try again.'}`)
+        return
+      }
     }
     setBusy(false)
     onSaved(); onClose()
@@ -166,7 +174,7 @@ function AnnouncementModal({ token, item, supabase, defaultPlacement = 'ribbon',
         {isCopyable && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 9, margin: '16px 0 0', fontSize: 14, cursor: 'pointer', background: '#faf8f6', border: `1px solid ${BORDER}`, borderRadius: 8, padding: '10px 14px' }}>
             <input type="checkbox" checked={copyToOther} onChange={e => setCopyToOther(e.target.checked)} style={{ width: 15, height: 15, accentColor: '#0a0a0a', cursor: 'pointer' }} />
-            <span>Also save a copy as <strong>{copyTargetLabel}</strong></span>
+            <span>{isHome ? <>Clone this design as a <strong>Footer banner</strong></> : <>Also save a copy as <strong>{copyTargetLabel}</strong></>}</span>
           </label>
         )}
 
