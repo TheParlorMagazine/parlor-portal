@@ -44,7 +44,6 @@ export async function GET(request) {
   const memberId = params.get('member_id')
   const forumId = params.get('forum_id')
 
-  let q = db.from('member_posts').select(SEL).eq('status', 'live').order('created_at', { ascending: false }).limit(50)
   if (forumId) {
     const discussion = await filmClubDiscussion(db, forumId)
     if (discussion && !filmClubDiscussionVisible(discussion)) return Response.json({ error: 'Forum not found' }, { status: 404 })
@@ -53,19 +52,27 @@ export async function GET(request) {
       const { data: m } = await db.from('members').select('role').eq('id', user.id).maybeSingle()
       if (!m || !['admin', 'social_admin'].includes(m.role)) return Response.json({ error: 'Not a member of this forum' }, { status: 403 })
     }
-    q = q.eq('forum_id', forumId)
-  } else if (memberId) {
-    q = q.eq('member_id', memberId).is('forum_id', null)
-  } else {
-    q = q.is('forum_id', null)
   }
-  let { data, error } = await q
-  if (error && (String(error.message).includes('forum_id') || error.code === '42703')) {
-    // forum_id column not added yet — fall back to the un-scoped query.
-    let q2 = db.from('member_posts').select(SEL.replace(', forum_id', '')).eq('status', 'live').order('created_at', { ascending: false }).limit(50)
-    if (memberId && !forumId) q2 = q2.eq('member_id', memberId)
-    if (forumId) return Response.json({ posts: [] }) // no forum posts possible pre-migration
-    const r = await q2; data = r.data; error = r.error
+
+  function list(columns, hasForumColumn = true) {
+    let query = db.from('member_posts').select(columns).eq('status', 'live').order('created_at', { ascending: false }).limit(50)
+    if (forumId) return query.eq('forum_id', forumId)
+    if (memberId) query = query.eq('member_id', memberId)
+    return hasForumColumn ? query.is('forum_id', null) : query
+  }
+
+  let columns = SEL
+  let hasForumColumn = true
+  let { data, error } = await list(columns)
+  while (error && ['42703', 'PGRST204'].includes(error.code)) {
+    const missing = ['edited_at', 'body_html', 'forum_id'].find(column =>
+      columns.includes(`, ${column},`) && String(error.message).includes(column))
+    if (!missing || (missing === 'forum_id' && forumId)) break
+    columns = columns.replace(`, ${missing},`, ',')
+    if (missing === 'forum_id') hasForumColumn = false
+    const result = await list(columns, hasForumColumn)
+    data = result.data
+    error = result.error
   }
   if (error) return Response.json({ error: error.message }, { status: 500 })
   const counts = await commentCounts(db, (data || []).map(p => p.id))
