@@ -1,0 +1,53 @@
+.editor {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar button {
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolbar button:hover,
+.toolbar button[aria-pressed='true'] {
+  background: var(--cream);
+  border-color: var(--border);
+}
+
+.editor :global(.tiptap) {
+  min-height: 110px;
+  padding: 10px;
+}
+
+.editor :global(.tiptap p.is-editor-empty:first-child)::before {
+  float: left;
+  height: 0;
+  color: var(--muted);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.formatted {
+  overflow-wrap: anywhere;
+}
+
+.formatted p { margin: 0 0 .75em; }
+.formatted p:last-child { margin-bottom: 0; }
+.formatted h1 { font-size: 1.6em; }
+.formatted h2 { font-size: 1.35em; }
+.formatted h3 { font-size: 1.15em; }
+.formatted a { text-decoration: underline; }
