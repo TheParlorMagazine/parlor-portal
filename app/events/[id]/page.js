@@ -1,12 +1,12 @@
 import { cache } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import SiteHeader from '../../_components/SiteHeader'
 import PublicEventHero from '../../_components/PublicEventHero'
 import FilmTrailer, { getTrailerEmbed } from '../../_components/FilmTrailer'
 import SiteFooter from '../../_components/SiteFooter'
 import styles from '../../_components/publicEvents.module.css'
 import { serviceClient } from '../../../lib/apiAuth'
-import { getPublicEvent, publicEventLocation, publicEventWhen } from '../../../lib/publicEvents'
+import { getPublicEvent, publicEventLocation, publicEventPath, publicEventWhen } from '../../../lib/publicEvents'
 
 export const dynamic = 'force-dynamic'
 const loadEvent = cache(id => getPublicEvent(serviceClient(), id))
@@ -27,13 +27,16 @@ export async function generateMetadata({ params }) {
   const event = await loadEvent((await params).id)
   return event ? {
     title: `${event.title} | The Parlor`,
+    alternates: { canonical: publicEventPath(event) },
     ...(event.blurb ? { description: event.blurb } : {}),
   } : { title: 'Event not found | The Parlor' }
 }
 
 export default async function PublicEventPage({ params }) {
-  const event = await loadEvent((await params).id)
+  const { id } = await params
+  const event = await loadEvent(id)
   if (!event) notFound()
+  if (id !== event.slug) permanentRedirect(publicEventPath(event))
   const [series, { data: screening }] = await Promise.all([
     loadSeries(event.host_name),
     serviceClient().from('film_club_screenings').select('trailer_url').eq('event_id', event.id).maybeSingle(),
@@ -73,7 +76,7 @@ export default async function PublicEventPage({ params }) {
             <div>
               {(event.description || event.blurb) && <p className={styles.description}>{event.description || event.blurb}</p>}
               {ended ? <p>This event has ended.</p> : (
-                <a className={styles.action} href={`/events/${event.id}/register`}>Registration →</a>
+                <a className={styles.action} href={`${publicEventPath(event)}/register`}>Registration →</a>
               )}
             </div>
             {trailer && (
