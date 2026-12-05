@@ -131,7 +131,7 @@
 .listCopy p { max-width: 65ch; line-height: 1.55; }
 .list h2 { margin: 0 0 8px; }
 .detailCover { width: 100%; max-height: 540px; object-fit: contain; object-position: left center; margin-top: 20px; }
-.description { max-width: 70ch; white-space: pre-wrap; line-height: 1.65; }
+.description { white-space: pre-wrap; line-height: 1.65; }
 
 @media (max-width: 850px) {
   .homeLayout { flex-direction: column; }
@@ -170,3 +170,27 @@
   .portraitHero { grid-template-columns: minmax(0, 1fr); }
   .portraitHero .detailCover { object-position: center; }
 }
+
+.location { display: flex; align-items: center; gap: 9px; }
+
+.onlineDot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #e85d98;
+  box-shadow: 0 0 8px #f57cb0;
+}
+
+.series {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid #e8d4d8;
+}
+
+.portraitHero .series { border-top-color: #54444c; }
+.seriesImage { width: clamp(44px, 7vw, 72px); aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.series h2 { margin: 0; font-size: 1.15rem; }
+.series p { margin: 5px 0 0; line-height: 1.5; }
