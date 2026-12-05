@@ -16,7 +16,7 @@ export async function POST(request) {
  try{
   const [{data:member,error:memberError},{data:s,error:screeningError}]=await Promise.all([db.from('members').select('id,plan,subscription_status').eq('id',user.id).single(),db.from('film_club_screenings').select('*,event:events(title,status,is_public,starts_at,ends_at)').eq('event_id',body?.eventId).single()])
   if(memberError||screeningError)throw new Error('Could not load membership or screening.')
-  if(!filmEligible(member))return Response.json({error:'An active Reader’s Circle or Printing Press membership is required.'},{status:403})
+  if(!filmEligible(member))return Response.json({error:'An active paid membership is required.'},{status:403})
   if(!filmSalesOpen(s)||s.stripe_synced_version!==s.pricing_version)throw new Error('Ticket sales are closed or pricing needs synchronization.')
   const quote=ticketPricing(s),stripe=new Stripe(process.env.STRIPE_SECRET_KEY)
   const price=await stripe.prices.retrieve(s.stripe_price_id)

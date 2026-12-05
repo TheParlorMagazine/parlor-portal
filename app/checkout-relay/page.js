@@ -3,11 +3,7 @@
 import { useEffect, useRef, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '../../lib/supabase'
-
-const PLAN_IDS = [
-  'fccb348a-7433-4080-8699-9ef8c0e7a519', // Reader's Circle
-  'c666f321-47e5-40c1-bc2a-565a2f52f64d', // Printing Press
-]
+import { READERS_CIRCLE_ID } from '../../lib/plans'
 
 function CheckoutRelayInner() {
   const searchParams = useSearchParams()
@@ -24,7 +20,7 @@ function CheckoutRelayInner() {
       const destination = new URL(searchParams.get('returnTo') || '/portal', window.location.origin)
       if (destination.origin === window.location.origin) returnTo = destination.pathname + destination.search + destination.hash
     } catch {}
-    if (!PLAN_IDS.includes(planId)) {
+    if (planId !== READERS_CIRCLE_ID) {
       window.location.href = '/plans'
       return
     }

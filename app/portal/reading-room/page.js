@@ -69,7 +69,7 @@ function Room() {
                     : (
                       <div className="rr-teaser" style={{ marginTop: 16 }}>
                         <h3>Join the conversation</h3>
-                        <p>The Reading Room — discussions, prompts, and the live meeting — is open to Reader's Circle and Printing Press members.</p>
+                        <p>The Reading Room — discussions, prompts, and the live meeting — is open to paid members.</p>
                         <a className="rr-btn primary" href="/plans">Become a member</a>
                       </div>
                     )}
