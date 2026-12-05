@@ -147,7 +147,7 @@ export default async function ArticlePage({ params, searchParams }) {
     }
   )
   const { data: { user } } = await authClient.auth.getUser()
-  const userId = user?.id || null
+  const userId = user?.email_confirmed_at ? user.id : null
 
   // Check if the user has a paid subscription (for the subscribe banner)
   let isPaidSubscriber = false

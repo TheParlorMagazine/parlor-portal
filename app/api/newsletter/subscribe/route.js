@@ -12,6 +12,10 @@ export async function POST(request) {
       )
     }
 
+    if (!user.email_confirmed_at) {
+      return NextResponse.json({ error: 'Confirm your email before subscribing.' }, { status: 403 })
+    }
+
     const db = serviceClient()
 
     const { data, error } = await db
