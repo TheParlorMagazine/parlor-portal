@@ -146,7 +146,6 @@ export default function HomePageClient({ initial = {} }) {
   const [uiHidden, setUiHidden] = useState(false)
   const [announcements, setAnnouncements] = useState([])
   const [ribbonIndex, setRibbonIndex] = useState(0)
-  const [featuredEvents, setFeaturedEvents] = useState(initial.events || [])
   const [homeBanner, setHomeBanner] = useState(null)
   const [topBarData, setTopBarData] = useState(initial.topBar?.[0] || null)
   const [competitionData, setCompetitionData] = useState(initial.competition?.[0] || null)
@@ -1849,7 +1848,7 @@ export default function HomePageClient({ initial = {} }) {
         </section>
       )}
 
-      <FeaturedEvents events={featuredEvents} hasMore={initial.hasMoreEvents === true} />
+      <FeaturedEvents events={initial.events} upcoming={initial.publicUpcomingEvents} />
 
       {/* ── ARTICLE CAROUSEL ── (memoized above so hero re-renders don't touch it) */}
       {carouselSection}
