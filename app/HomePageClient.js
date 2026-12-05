@@ -1,5 +1,6 @@
 'use client'
 
+import EventsDrawerSection from './_components/EventsDrawerSection'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { cardImagePosition } from '../lib/articleCardImage'
 import { republishedCardCreditHtml } from '../lib/articleCardCredits'
@@ -1668,8 +1669,9 @@ export default function HomePageClient({ initial = {} }) {
           {ABOUT_LINKS.map(l => (
             <a key={l.label} href={l.href} className="nav-drawer-item"><span className="nav-drawer-title">{l.label}</span></a>
           ))}
-          <a href="/events" className="nav-drawer-item"><span className="nav-drawer-title">Events</span></a>
         </div>
+
+        <EventsDrawerSection />
 
         <div className="nav-drawer-section">
           <div className="nav-drawer-label">Issues</div>
