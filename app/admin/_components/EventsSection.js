@@ -157,7 +157,7 @@ function EventModal({ token, event, onClose, onSaved, forums = [], supabase }) {
           <div><div style={label}>Capacity</div><input type="number" value={f.capacity} onChange={e => set('capacity', e.target.value)} placeholder="∞" style={input} /></div>
         </div>
         <label style={{ display: 'block', margin: '12px 0' }}><input type="checkbox" checked={f.is_public} onChange={e => set('is_public', e.target.checked)} /> Public — all Parlor members (otherwise forum members only)</label>
-        <div style={label}>Join link (shown to attendees)</div><input value={f.join_url} onChange={e => set('join_url', e.target.value)} placeholder="https://…" style={input} />
+        <div style={label}>Join link (emailed to confirmed attendees)</div><input value={f.join_url} onChange={e => set('join_url', e.target.value)} placeholder="https://…" style={input} />
         <div style={label}>Cover image URL</div><input value={f.cover_image_url} onChange={e => set('cover_image_url', e.target.value)} placeholder="https://…" style={input} />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <div><div style={label}>Host name</div><input value={f.host_name} onChange={e => set('host_name', e.target.value)} style={input} /></div>

@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm')
 async function load(path, mocks) {
-  const context = vm.createContext({ console, Date, Intl, process: { env: {} } })
+  const context = vm.createContext({ console, Date, Intl, URL, process: { env: {} } })
   const module = new vm.SourceTextModule(fs.readFileSync(path, 'utf8'), { context })
   await module.link(name => {
     if (name === './easternTime') return new vm.SourceTextModule(fs.readFileSync('lib/easternTime.js', 'utf8'), { context })
@@ -50,4 +50,15 @@ test('disabled or failed Film Club emails remain unsent and missing reminder set
     const missing = await api.deliverFilmClubReminderEmails(queue(null, { code: 'PGRST202' }).db)
     assert.equal(missing.configured, false)
   }
+})
+
+test('event RSVP emails show the private meeting link and point the main action to the forum', async () => {
+  const emails = await load('lib/emails.js', { './sendEmail': { deliver() { throw Error('Preview must not send email') } } })
+  const html = emails.renderDefaultEmail('event_rsvp', {
+    name: 'Reader', title: 'Event', eventUrl: 'https://example.test/events/1',
+    forumUrl: 'https://example.test/forums/1', joinUrl: 'https://example.test/meeting',
+  })
+  assert.match(html, /href="https:\/\/example\.test\/meeting">Join the online event/)
+  assert.match(html, /href="https:\/\/example\.test\/forums\/1"[^>]*>\s*Join the conversation/)
+  assert.doesNotMatch(html, /View the event/)
 })

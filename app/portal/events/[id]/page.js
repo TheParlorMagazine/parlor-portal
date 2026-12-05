@@ -137,9 +137,7 @@ function Detail() {
           <button className="ev-btn ghost" disabled={busy} onClick={() => manage(person.member_id, 'remove')}>Cancel RSVP</button>
         </div>)}
       </section>}
-      {going && e.join_url && (
-        <div className="ev-join">📍 <strong>Join link:</strong> <a href={e.join_url} target="_blank" rel="noopener noreferrer">{e.join_url}</a></div>
-      )}
+
     </div>
   )
 }
