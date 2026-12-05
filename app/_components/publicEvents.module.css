@@ -142,3 +142,31 @@
   .feature { flex-direction: column; }
   .poster { width: 100%; max-height: 320px; object-position: left center; }
 }
+
+.portraitHero {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  align-items: start;
+  margin-top: 20px;
+  background: #000;
+  color: #fff;
+}
+
+.portraitHero .detailCover {
+  display: block;
+  margin-top: 0;
+  object-position: left top;
+}
+
+.portraitHero .detailHeading {
+  min-width: 0;
+  padding: clamp(20px, 4vw, 48px);
+  overflow-wrap: anywhere;
+}
+
+.portraitHero h1 { margin-top: 0; }
+
+@media (max-width: 560px) {
+  .portraitHero { grid-template-columns: minmax(0, 1fr); }
+  .portraitHero .detailCover { object-position: center; }
+}
