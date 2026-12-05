@@ -52,11 +52,23 @@
 .formatted h3 { font-size: 1.15em; }
 .formatted a { text-decoration: underline; }
 
+.textStyle { position: relative; }
+
+.textStyle svg {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 .toolbar select {
+  appearance: none;
+  min-width: 62px;
   max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 4px 8px;
+  padding: 4px 28px 4px 10px;
   background: white;
   color: var(--ink);
   font: inherit;
