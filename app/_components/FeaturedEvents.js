@@ -1,4 +1,4 @@
-import { publicEventLocation, publicEventPath, publicEventWhen } from '../../lib/publicEvents'
+import { publicEventPath, publicEventWhen } from '../../lib/publicEvents'
 import styles from './publicEvents.module.css'
 
 export default function FeaturedEvents({ events = [], upcoming = [] }) {
@@ -18,7 +18,6 @@ export default function FeaturedEvents({ events = [], upcoming = [] }) {
             <time className={styles.date} dateTime={featured.starts_at}>{publicEventWhen(featured.starts_at)}</time>
             <h2>{featured.title}</h2>
             {featured.blurb && <p>{featured.blurb}</p>}
-            <p>{publicEventLocation(featured)}</p>
             <a className={styles.action} href={publicEventPath(featured)}>Event details →</a>
             {!others.length && <a className={styles.all} href="/events">All events →</a>}
           </div>
