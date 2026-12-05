@@ -180,6 +180,7 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
   // owner can.
   const canPost = forumId ? !postingClosed : memberId === currentUserId
   const [posts, setPosts] = useState([])
+  const [loadError, setLoadError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [composing, setComposing] = useState(false)
   const [text, setText] = useState('')
@@ -213,11 +214,13 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
 
   const load = useCallback(async () => {
     setLoading(true)
+    setLoadError(false)
     try {
       const qs = forumId ? `forum_id=${forumId}` : `member_id=${memberId}`
       const res = await fetch(`/api/portal/posts?${qs}`, { headers: await auth() })
+      if (!res.ok) throw new Error('Could not load posts')
       const d = await res.json(); setPosts(d.posts || [])
-    } catch {} finally { setLoading(false) }
+    } catch { setLoadError(true) } finally { setLoading(false) }
   }, [memberId, forumId, auth])
   useEffect(() => { load() }, [load])
 
@@ -405,6 +408,8 @@ export default function PostsWall({ memberId, currentUserId, forumId, postingClo
 
       {loading ? (
         <p style={{ color: 'var(--muted)', fontSize: 14 }}>Loading…</p>
+      ) : loadError ? (
+        <p role="alert">Posts couldn’t load. <button type="button" onClick={load}>Try again</button></p>
       ) : posts.length === 0 ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: 'var(--cream)', padding: 28, textAlign: 'center', color: 'var(--muted)', fontSize: 13.5 }}>
           {canPost ? `No posts yet — be the first to share something with ${forumId ? 'the room' : 'the community'}.` : 'No posts yet.'}
