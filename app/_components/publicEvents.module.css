@@ -266,3 +266,31 @@
     }
   }
 }
+
+.drawerEvents summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 19px;
+  color: #141414;
+}
+
+.drawerEvents summary::-webkit-details-marker { display: none; }
+
+.drawerEvents summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+  margin-right: 3px;
+}
+
+.drawerEvents[open] summary { margin-bottom: 8px; }
+.drawerEvents[open] summary::after { transform: rotate(225deg); }
+.drawerEvents > a { padding-inline-start: 12px; }
