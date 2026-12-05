@@ -1820,7 +1820,7 @@ export default function HomePageClient({ initial = {} }) {
         </section>
       )}
 
-      <FeaturedEvents events={initial.events} upcoming={initial.publicUpcomingEvents} />
+      <FeaturedEvents events={initial.events} upcoming={initial.publicUpcomingEvents} scrolling={ribbonScrolling} />
 
       {/* ── ARTICLE CAROUSEL ── (memoized above so hero re-renders don't touch it) */}
       {carouselSection}
