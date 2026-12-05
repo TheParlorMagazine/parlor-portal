@@ -2,15 +2,23 @@
 
 import { useState } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import Image from '@tiptap/extension-image'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
-import { postLink } from '../../../lib/postFormatting'
+import { postLink, sanitizePostHtml } from '../../../lib/postFormatting'
 import styles from './postFormatting.module.css'
 
-export default function PostEditor({ onChange }) {
+export default function PostEditor({ onChange, onImages, initialPost }) {
   const [linkError, setLinkError] = useState('')
   const editor = useEditor({
     immediatelyRender: false,
+    content: initialPost?.body_html ? sanitizePostHtml(initialPost.body_html) : {
+      type: 'doc',
+      content: (initialPost?.body || '').split('\n').map(line => ({
+        type: 'paragraph',
+        content: line ? [{ type: 'text', text: line }] : [],
+      })),
+    },
     autofocus: true,
     extensions: [
       StarterKit.configure({
@@ -24,9 +32,25 @@ export default function PostEditor({ onChange }) {
         heading: { levels: [1, 2, 3] },
         link: { openOnClick: false, isAllowedUri: url => Boolean(postLink(url)) },
       }),
+      Image,
       Placeholder.configure({ placeholder: 'What are you thinking? Share with The Parlor…' }),
     ],
-    editorProps: { attributes: { role: 'textbox', 'aria-label': 'Post body', 'aria-multiline': 'true' } },
+    editorProps: {
+      attributes: { role: 'textbox', 'aria-label': 'Post body', 'aria-multiline': 'true' },
+      handleDrop(view, event) {
+        const files = Array.from(event.dataTransfer?.files || []).filter(file => file.type.startsWith('image/'))
+        if (!files.length) return false
+        event.preventDefault()
+        const point = view.posAtCoords({ left: event.clientX, top: event.clientY })
+        onImages(files, urls => {
+          if (!editor.isDestroyed && urls.length) {
+            const position = Math.min(point?.pos ?? editor.state.selection.to, editor.state.doc.content.size)
+            editor.chain().focus().insertContentAt(position, urls.map(src => ({ type: 'image', attrs: { src } }))).run()
+          }
+        })
+        return true
+      },
+    },
     onUpdate: ({ editor }) => onChange(editor.getText(), editor.isEmpty ? '' : editor.getHTML()),
   })
   const active = useEditorState({
@@ -64,11 +88,22 @@ export default function PostEditor({ onChange }) {
         <button type="button" aria-label="Bold" aria-pressed={active.bold} onClick={() => editor.chain().focus().toggleBold().run()}><b>B</b></button>
         <button type="button" aria-label="Italic" aria-pressed={active.italic} onClick={() => editor.chain().focus().toggleItalic().run()}><i>I</i></button>
         <button type="button" aria-label="Underline" aria-pressed={active.underline} onClick={() => editor.chain().focus().toggleUnderline().run()}><u>U</u></button>
-        <button type="button" aria-pressed={active.link} onClick={editLink}>Link</button>
-        {[1, 2, 3].map(level => (
-          <button key={level} type="button" aria-label={`Heading ${level}`} aria-pressed={active.heading === level} onClick={() => editor.chain().focus().setHeading({ level }).run()}>H{level}</button>
-        ))}
-        <button type="button" aria-label="Paragraph" aria-pressed={active.paragraph} onClick={() => editor.chain().focus().setParagraph().run()}>P</button>
+        <button type="button" aria-label="Hyperlink" title="Hyperlink" aria-pressed={active.link} onClick={editLink}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2" />
+          </svg>
+        </button>
+        <select aria-label="Text style" value={active.heading || ''} onChange={event => {
+          const level = Number(event.target.value)
+          const chain = editor.chain().focus()
+          if (level) chain.setHeading({ level }).run()
+          else chain.setParagraph().run()
+        }}>
+          <option value="">Paragraph</option>
+          <option value="1">Heading 1</option>
+          <option value="2">Heading 2</option>
+          <option value="3">Heading 3</option>
+        </select>
       </div>
       {linkError && <p role="alert">{linkError}</p>}
       <EditorContent editor={editor} className={styles.formatted} />
