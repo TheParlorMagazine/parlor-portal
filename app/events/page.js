@@ -3,7 +3,7 @@ import SiteFooter from '../_components/SiteFooter'
 import styles from '../_components/publicEvents.module.css'
 import { serviceClient } from '../../lib/apiAuth'
 import { EASTERN_TIME_ZONE } from '../../lib/easternTime'
-import { listPublicEvents, publicEventPath, publicEventWhen } from '../../lib/publicEvents'
+import { isRecurringEvent, listPublicEvents, publicEventPath, publicEventWhen } from '../../lib/publicEvents'
 
 export const metadata = { title: 'Events | The Parlor' }
 export const dynamic = 'force-dynamic'
@@ -20,13 +20,31 @@ function EventDateCard({ startsAt }) {
   )
 }
 
-export default async function PublicEventsPage() {
-  const events = await listPublicEvents(serviceClient())
+export default async function PublicEventsPage({ searchParams }) {
+  const { type } = await searchParams
+  const db = serviceClient()
+  const upcoming = await listPublicEvents(db)
+  let events = upcoming
+  let heading = 'Upcoming events'
+
+  if (type === 'screenings') {
+    heading = 'Upcoming screenings'
+    if (upcoming.length) {
+      const { data, error } = await db.from('film_club_screenings')
+        .select('event_id').in('event_id', upcoming.map(event => event.id))
+      if (error && !['42P01', 'PGRST205'].includes(error.code)) throw error
+      const screeningIds = new Set((data || []).map(screening => screening.event_id))
+      events = upcoming.filter(event => screeningIds.has(event.id))
+    }
+  } else if (type === 'recurring-series') {
+    heading = 'Recurring series'
+    events = upcoming.filter(event => isRecurringEvent(event.host_name))
+  }
   return (
     <>
       <SiteHeader />
       <main className={styles.page}>
-        <h1>Upcoming events</h1>
+        <h1>{heading}</h1>
         {events.length ? (
           <ul className={styles.list}>
             {events.map(event => (
