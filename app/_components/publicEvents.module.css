@@ -183,14 +183,25 @@
 }
 
 .series {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
   padding-top: 16px;
   border-top: 1px solid #e8d4d8;
 }
+
+.seriesContent { display: flex; align-items: flex-start; gap: 14px; }
 
 .portraitHero .series { border-top-color: #54444c; }
 .seriesImage { width: clamp(44px, 7vw, 72px); aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
 .series h2 { margin: 0; font-size: 1.15rem; }
 .series p { margin: 5px 0 0; line-height: 1.5; }
+
+.seriesEyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #a13860;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.portraitHero .seriesEyebrow { color: #f2b8c6; }
