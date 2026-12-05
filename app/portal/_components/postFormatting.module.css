@@ -51,3 +51,23 @@
 .formatted h2 { font-size: 1.35em; }
 .formatted h3 { font-size: 1.15em; }
 .formatted a { text-decoration: underline; }
+
+.toolbar select {
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+
+.toolbar svg { display: block; }
+
+.formatted img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 8px;
+}
