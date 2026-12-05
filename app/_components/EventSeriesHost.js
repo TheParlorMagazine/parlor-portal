@@ -1,6 +1,6 @@
 import styles from './publicEvents.module.css'
 
-export default function EventSeriesHost({ series, showDescription = true }) {
+export default function EventSeriesHost({ series }) {
   return (
     <section className={styles.series} aria-label="Event host">
       <span className={styles.seriesEyebrow}>Hosted by</span>
@@ -9,7 +9,7 @@ export default function EventSeriesHost({ series, showDescription = true }) {
         <div>
           <h2>{series.name}</h2>
           <p>A recurring series from The Parlor.</p>
-          {showDescription && <p>{series.description}</p>}
+          <p>{series.description}</p>
         </div>
       </div>
     </section>
