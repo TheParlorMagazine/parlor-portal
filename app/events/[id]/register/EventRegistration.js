@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '../../../../lib/supabase'
 import styles from '../../../_components/publicEvents.module.css'
 
-export default function EventRegistration({ id, confirmation, googleUrl }) {
+export default function EventRegistration({ id, eventPath, confirmation, googleUrl }) {
   const router = useRouter()
-  const returnTo = `/events/${id}/register`
+  const returnTo = `${eventPath}/register`
   const destination = `${returnTo}?confirmed=1`
   const [result, setResult] = useState({ status: 'loading' })
   const pending = useRef(null)
