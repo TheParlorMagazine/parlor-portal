@@ -2,10 +2,23 @@ import SiteHeader from '../_components/SiteHeader'
 import SiteFooter from '../_components/SiteFooter'
 import styles from '../_components/publicEvents.module.css'
 import { serviceClient } from '../../lib/apiAuth'
+import { EASTERN_TIME_ZONE } from '../../lib/easternTime'
 import { listPublicEvents, publicEventWhen } from '../../lib/publicEvents'
 
 export const metadata = { title: 'Events | The Parlor' }
 export const dynamic = 'force-dynamic'
+
+function EventDateCard({ startsAt }) {
+  const date = new Date(startsAt)
+  const options = { timeZone: EASTERN_TIME_ZONE }
+  return (
+    <time className={styles.dateCard} dateTime={startsAt} aria-label={publicEventWhen(startsAt)}>
+      <span>{date.toLocaleDateString('en-US', { ...options, month: 'short' })}</span>
+      <strong>{date.toLocaleDateString('en-US', { ...options, day: 'numeric' })}</strong>
+      <span>{date.toLocaleTimeString('en-US', { ...options, hour: 'numeric', minute: '2-digit', timeZoneName: 'shortGeneric' })}</span>
+    </time>
+  )
+}
 
 export default async function PublicEventsPage() {
   const events = await listPublicEvents(serviceClient())
@@ -18,14 +31,9 @@ export default async function PublicEventsPage() {
           <ul className={styles.list}>
             {events.map(event => (
               <li key={event.id}>
-                {event.cover_image_url && (
-                  <a className={styles.listArt} href={`/events/${event.id}`} aria-label={event.title} tabIndex={-1}>
-                    <img src={event.cover_image_url} alt="" />
-                  </a>
-                )}
+                <EventDateCard startsAt={event.starts_at} />
                 <div className={styles.listCopy}>
                   <h2><a href={`/events/${event.id}`}>{event.title}</a></h2>
-                  <time dateTime={event.starts_at}>{publicEventWhen(event.starts_at)}</time>
                   {event.blurb && <p>{event.blurb}</p>}
                 </div>
               </li>
