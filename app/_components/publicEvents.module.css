@@ -205,3 +205,9 @@
 }
 
 .portraitHero .seriesEyebrow { color: #f2b8c6; }
+
+.registrationActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
