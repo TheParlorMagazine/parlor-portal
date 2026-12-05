@@ -143,3 +143,16 @@ test('Film Club rejects retired complimentary RSVP requests without mutating reg
   assert.equal(calls.length, 0)
   assert.equal(calls.length, 0)
 })
+
+test('queued waitlist reminders are retired without sending email or creating a notification', async () => {
+  const {db,calls}=messageDB()
+  db.rpc = async name => {
+    assert.equal(name, 'claim_event_registration_messages')
+    return {data:[{id:'message',kind:'waitlist_reminder'}]}
+  }
+  const module=await route('lib/eventMessages.js',{})
+  await module.deliverEventMessages(db,'event')
+  assert.equal(calls.length,1)
+  assert.equal(calls[0][0],'update')
+  assert.equal(calls[0][1].last_error,'waitlist reminder retired')
+})
