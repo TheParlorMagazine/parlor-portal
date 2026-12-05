@@ -234,6 +234,10 @@ function Hub() {
 
         @media (max-width:820px){ .hub-top{ grid-template-columns:1fr; } .hub-event-cover{ width:120px; max-height:180px; } }
 
+        .hub-event-single { flex-direction:column; align-items:stretch; }
+        .hub-event-banner { display:block; width:100%; height:auto; max-height:360px; object-fit:contain; background:var(--cream); border-radius:9px; }
+        .hub-upcoming .hub-event-banner { max-height:180px; margin-bottom:8px; }
+
         .hub-divider { height:1px; background:var(--border); margin:28px 0; }
         .hub-stub { background:var(--cream); border:1px solid var(--border); border-radius:11px; padding:22px 24px; color:var(--muted); font-size:13.5px; line-height:1.65; }
         .hub-stub strong { color:var(--ink); }
@@ -357,9 +361,9 @@ function Hub() {
       <div style={{ marginTop: 22 }}>
         {nextEvent ? (
           <div className="hub-event-strip">
-            <a className="hub-event" href={`/portal/events/${nextEvent.id}`}>
+            <a className={otherEvents.length === 0 && nextEvent.cover_image_url ? 'hub-event hub-event-single' : 'hub-event'} href={`/portal/events/${nextEvent.id}`}>
               {nextEvent.cover_image_url
-                ? <img className="hub-event-cover" src={nextEvent.cover_image_url} alt="" />
+                ? <img className={otherEvents.length === 0 ? 'hub-event-banner' : 'hub-event-cover'} src={nextEvent.cover_image_url} alt="" />
                 : (() => { const dt = nextEvent.starts_at ? new Date(nextEvent.starts_at) : null; return (
                     <div className="hub-event-date">{dt ? <><span className="m">{dt.toLocaleDateString('en-US', { month: 'short', timeZone: EASTERN_TIME_ZONE })}</span><span className="d">{dt.toLocaleDateString('en-US', { day: 'numeric', timeZone: EASTERN_TIME_ZONE })}</span></> : <span className="m">TBA</span>}</div>
                   ) })()}
@@ -377,7 +381,12 @@ function Hub() {
                 <ul>
                   {otherEvents.map(event => (
                     <li key={event.id}>
-                      <a href={`/portal/events/${event.id}`}>{event.title}</a>
+                      <a href={`/portal/events/${event.id}`}>
+                        {otherEvents.length === 1 && event.cover_image_url && (
+                          <img className="hub-event-banner" src={event.cover_image_url} alt="" />
+                        )}
+                        {event.title}
+                      </a>
                       {event.starts_at && (
                         <time className="hub-event-meta" dateTime={event.starts_at}>
                           {new Date(event.starts_at).toLocaleString('en-US', {
