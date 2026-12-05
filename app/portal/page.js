@@ -215,9 +215,12 @@ function Hub() {
         .hub-event-date { width:132px; height:132px; border-radius:11px; background:var(--goldlight); display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; }
         .hub-event-date .m { font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:#b26a00; font-weight:600; }
         .hub-event-date .d { font-family:'thermal-variable',Georgia,serif; font-size:44px; font-weight:600; line-height:1; margin-top:2px; }
-        .hub-event-body { min-width:0; flex:1; }
+        .hub-event-body { min-width:0; flex:1; align-self:flex-start; }
         .hub-event-title { font-family:'thermal-variable',Georgia,serif; font-size:20px; font-weight:500; color:var(--ink); line-height:1.2; margin-bottom:4px; }
         .hub-event-meta { font-size:13px; color:var(--muted); line-height:1.5; }
+        .hub-event-blurb { margin:10px 0 0; max-width:65ch; font-size:14px; line-height:1.55; color:var(--ink); overflow-wrap:anywhere; }
+        .hub-event-action { display:inline-block; margin-top:12px; padding:8px 14px; border-radius:6px; background:#141414; color:#fff; font-size:13px; font-weight:600; }
+        .hub-event:hover .hub-event-action, .hub-event:focus-visible .hub-event-action { background:#363036; }
 
         @media (max-width:820px){ .hub-top{ grid-template-columns:1fr; } .hub-event-cover{ width:120px; max-height:180px; } }
 
@@ -353,7 +356,8 @@ function Hub() {
               <div className="hub-label">Next event{nextEvent.my_status === 'going' ? ' · ✓ Going' : ''}</div>
               <div className="hub-event-title">{nextEvent.title}</div>
               <div className="hub-event-meta">{nextEvent.starts_at ? new Date(nextEvent.starts_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: EASTERN_TIME_ZONE }) + ' · ' + new Date(nextEvent.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: EASTERN_TIME_ZONE, timeZoneName: 'shortGeneric' }) : ''}{nextEvent.going_count ? ` · ${nextEvent.going_count} going` : ''}</div>
-              <div className="hub-cta">{nextEvent.my_status === 'going' ? 'View details ›' : 'RSVP ›'}</div>
+              {nextEvent.blurb?.trim() && <p className="hub-event-blurb">{nextEvent.blurb}</p>}
+              <span className="hub-event-action">{nextEvent.my_status === 'going' ? 'View details →' : 'RSVP →'}</span>
             </div>
           </a>
         ) : null}
