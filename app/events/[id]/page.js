@@ -10,6 +10,18 @@ import { getPublicEvent, publicEventLocation, publicEventWhen } from '../../../l
 export const dynamic = 'force-dynamic'
 const loadEvent = cache(id => getPublicEvent(serviceClient(), id))
 
+const SERIES_NAME = 'Thinkers, Shakers, Movers & Makers'
+const SERIES_DESCRIPTION = 'Hands-on conversations and practical insights with leading thinkers, culture-shapers, change-makers, and creators.'
+
+async function loadSeries(hostName) {
+  if (hostName?.trim().toLowerCase() !== SERIES_NAME.toLowerCase()) return null
+  const { data } = await serviceClient().from('forums')
+    .select('slug, description, avatar_url, cover_image_url')
+    .eq('status', 'active')
+    .in('slug', ['thinkers-shakers-movers-makers', 'democracy-salons'])
+  return data?.find(forum => forum.slug === 'thinkers-shakers-movers-makers') || data?.[0] || {}
+}
+
 export async function generateMetadata({ params }) {
   const event = await loadEvent((await params).id)
   return event ? {
@@ -21,6 +33,9 @@ export async function generateMetadata({ params }) {
 export default async function PublicEventPage({ params }) {
   const event = await loadEvent((await params).id)
   if (!event) notFound()
+  const series = await loadSeries(event.host_name)
+  const seriesImage = series?.avatar_url || series?.cover_image_url
+  const location = publicEventLocation(event)
   const ended = Date.parse(event.ends_at || event.starts_at) < Date.now()
   return (
     <>
@@ -31,7 +46,20 @@ export default async function PublicEventPage({ params }) {
           <PublicEventHero key={event.cover_image_url} image={event.cover_image_url}>
             <h1>{event.title}</h1>
             <time dateTime={event.starts_at}>{publicEventWhen(event.starts_at)}</time>
-            <p>{publicEventLocation(event)}{event.host_name && ` · Hosted by ${event.host_name}`}</p>
+            <p className={styles.location}>
+              {location === 'Online' && <span className={styles.onlineDot} aria-hidden="true" />}
+              {location}
+            </p>
+            {series ? (
+              <section className={styles.series} aria-labelledby="event-series-title">
+                {seriesImage && <img className={styles.seriesImage} src={seriesImage} alt="" />}
+                <div>
+                  <h2 id="event-series-title">The Parlor’s {SERIES_NAME}</h2>
+                  <p>A recurring series from The Parlor.</p>
+                  <p>{series.description || SERIES_DESCRIPTION}</p>
+                </div>
+              </section>
+            ) : event.host_name && <p>Hosted by {event.host_name}</p>}
           </PublicEventHero>
           {(event.description || event.blurb) && <p className={styles.description}>{event.description || event.blurb}</p>}
           {ended ? <p>This event has ended.</p> : (
