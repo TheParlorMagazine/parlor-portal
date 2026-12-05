@@ -1,7 +1,8 @@
 import { publicEventPath, publicEventWhen } from '../../lib/publicEvents'
+import EventSeriesHost from './EventSeriesHost'
 import styles from './publicEvents.module.css'
 
-export default function FeaturedEvents({ events = [], upcoming = [] }) {
+export default function FeaturedEvents({ events = [], upcoming = [], series }) {
   const [featured] = events
   if (!featured) return null
   const others = [...new Map([...upcoming, ...events].map(event => [event.id, event])).values()]
@@ -16,10 +17,13 @@ export default function FeaturedEvents({ events = [], upcoming = [] }) {
           {featured.cover_image_url && <img className={styles.poster} src={featured.cover_image_url} alt="" />}
           <div className={styles.copy}>
             <time className={styles.date} dateTime={featured.starts_at}>{publicEventWhen(featured.starts_at)}</time>
-            <h2>{featured.title}</h2>
+            {!series && <h2>{featured.title}</h2>}
             {featured.blurb && <p>{featured.blurb}</p>}
-            <a className={styles.action} href={publicEventPath(featured)}>Event details →</a>
-            {!others.length && <a className={styles.all} href="/events">All events →</a>}
+            {series && <EventSeriesHost series={series} />}
+            <div className={styles.featureActions}>
+              <a className={styles.action} href={publicEventPath(featured)} aria-label={`Event details for ${featured.title}`}>Event details →</a>
+              {!others.length && <a className={styles.all} href="/events">All events →</a>}
+            </div>
           </div>
         </article>
         {others.length > 0 && (
