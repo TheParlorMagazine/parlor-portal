@@ -18,12 +18,16 @@ export default async function PublicEventsPage() {
           <ul className={styles.list}>
             {events.map(event => (
               <li key={event.id}>
-                <a href={`/events/${event.id}`}>
-                  {event.cover_image_url && <img className={styles.banner} src={event.cover_image_url} alt="" />}
-                  <h2>{event.title}</h2>
-                </a>
-                <time dateTime={event.starts_at}>{publicEventWhen(event.starts_at)}</time>
-                {event.blurb && <p>{event.blurb}</p>}
+                {event.cover_image_url && (
+                  <a className={styles.listArt} href={`/events/${event.id}`} aria-label={event.title} tabIndex={-1}>
+                    <img src={event.cover_image_url} alt="" />
+                  </a>
+                )}
+                <div className={styles.listCopy}>
+                  <h2><a href={`/events/${event.id}`}>{event.title}</a></h2>
+                  <time dateTime={event.starts_at}>{publicEventWhen(event.starts_at)}</time>
+                  {event.blurb && <p>{event.blurb}</p>}
+                </div>
               </li>
             ))}
           </ul>
