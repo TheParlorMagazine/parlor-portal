@@ -35,7 +35,7 @@ export default async function RegistrationPage({ params, searchParams }) {
   const { data: screening, error } = await db.from('film_club_screenings')
     .select('event_id').eq('event_id', event.id).maybeSingle()
   if (error && !['42P01', 'PGRST205'].includes(error.code)) throw error
-  if (screening) redirect(`/portal/events/${event.id}`)
+  if (screening) redirect(eventPath)
 
   const ended = Date.parse(event.ends_at || event.starts_at) <= Date.now()
   return (

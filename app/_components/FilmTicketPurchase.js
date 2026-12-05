@@ -12,7 +12,7 @@ export async function filmTicketRequest(path,method='GET',body) {
  if(!res.ok)throw new Error(result.error || 'Could not load screening tickets.')
  return result
 }
-export default function FilmTicketPurchase({screening,eligible=false,eventId}) {
+export default function FilmTicketPurchase({screening,eligible=false,eventId,purchaseLabel}) {
  const [loaded,setLoaded]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const intent=useRef(null)
  useEffect(()=>{
@@ -27,13 +27,13 @@ export default function FilmTicketPurchase({screening,eligible=false,eventId}) {
   setBusy(true);setError('')
   try{intent.current ||= crypto.randomUUID();const result=await filmTicketRequest('/api/portal/film-club/checkout','POST',{eventId:s.event_id,requestId:intent.current});window.location.assign(result.url)}catch(e){setError(e.message)}finally{setBusy(false)}
  }
- if(!s)return error?<p role="alert">{error}</p>:<p>Loading ticket information…</p>
+ if(!s)return error?<p role="alert">{error}</p>:<p>{loaded ? 'Ticket information is unavailable.' : 'Loading ticket information…'}</p>
  const p=s.pricing
  return <section className={styles.purchase} aria-label="Screening tickets">
   <h3>Screening tickets</h3>
   {p&&<p>Standard ticket: {member?<s>{filmMoney(p.standard,p.currency)}</s>:filmMoney(p.standard,p.currency)}</p>}
-  {member&&p&&<><p><strong>Reader’s Circle price: {filmMoney(p.member,p.currency)}</strong></p><p>Member discount: {p.percent}% · You save {filmMoney(p.savings,p.currency)}{p.member!==Math.round(p.standard*(100-p.percent)/100)?' (member price override applied)':''}</p><button className={styles.button} disabled={busy||!s.sales_open} onClick={purchase}>{busy?'Opening checkout…':s.sales_open?'Purchase member ticket':'Member ticket sales closed'}</button></>}
-  {!member&&<>{s.ticket_url&&<a className={styles.button} href={s.ticket_url} target="_blank" rel="noreferrer">Purchase ticket</a>}<p>Tickets provided by {s.provider}. <a href="/plans">Join the Reader’s Circle</a> for discounted screening tickets.</p></>}
+  {member&&p&&<><p><strong>Reader’s Circle price: {filmMoney(p.member,p.currency)}</strong></p><p>Member discount: {p.percent}% · You save {filmMoney(p.savings,p.currency)}{p.member!==Math.round(p.standard*(100-p.percent)/100)?' (member price override applied)':''}</p><button className={styles.button} disabled={busy||!s.sales_open} onClick={purchase}>{busy?'Opening checkout…':s.sales_open?(purchaseLabel || 'Purchase member ticket'):'Member ticket sales closed'}</button></>}
+  {!member&&<>{s.ticket_url&&<a className={styles.button} href={s.ticket_url} target="_blank" rel="noreferrer">{purchaseLabel || 'Purchase ticket'}</a>}<p>Tickets provided by {s.provider}. <a href="/plans">Join the Reader’s Circle</a> for discounted screening tickets.</p></>}
   <p>Refund requests are not available for screening tickets purchased through The Parlor.</p>
   {error&&<p role="alert">{error}</p>}
  </section>
