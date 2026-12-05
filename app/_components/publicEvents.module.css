@@ -211,3 +211,29 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+
+.screeningBody {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(20px, 3vw, 36px);
+  margin-top: 20px;
+}
+
+.screeningBody .description { margin-top: 0; }
+
+.screeningTrailer {
+  min-width: 0;
+  border-inline-start: 1px solid #f2c8d3;
+  padding-inline-start: clamp(20px, 3vw, 36px);
+}
+
+.screeningTrailer h2 { margin: 0 0 10px; font-size: 1.25rem; }
+
+@media (max-width: 720px) {
+  .screeningBody { grid-template-columns: minmax(0, 1fr); }
+  .screeningTrailer {
+    padding: 18px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid #f2c8d3;
+  }
+}
