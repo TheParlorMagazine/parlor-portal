@@ -58,7 +58,7 @@ test('event RSVP emails show the private meeting link and point the main action 
     name: 'Reader', title: 'Event', eventUrl: 'https://example.test/events/1',
     forumUrl: 'https://example.test/forums/1', joinUrl: 'https://example.test/meeting',
   })
-  assert.match(html, /href="https:\/\/example\.test\/meeting">Join the online event/)
+  assert.match(html, /href="https:\/\/example\.test\/meeting" style="[^"]*background:#0a0a0a[^"]*">Join the online event/)
   assert.match(html, /href="https:\/\/example\.test\/forums\/1"[^>]*>\s*Join the conversation/)
   assert.doesNotMatch(html, /View the event/)
 })
