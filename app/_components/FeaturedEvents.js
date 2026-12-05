@@ -1,8 +1,26 @@
+import { useEffect, useRef } from 'react'
 import { publicEventPath, publicEventWhen } from '../../lib/publicEvents'
 import styles from './publicEvents.module.css'
 
 export default function FeaturedEvents({ events = [], upcoming = [] }) {
   const [featured] = events
+  const strip = useRef(null)
+  const featuredId = featured?.id
+
+  useEffect(() => {
+    const element = strip.current
+    if (!element || !('IntersectionObserver' in window) ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      element.classList.add(styles.eventStripVisible)
+      observer.disconnect()
+    }, { threshold: 0.1 })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [featuredId])
+
   if (!featured) return null
   const others = [...new Map([...upcoming, ...events].map(event => [event.id, event])).values()]
     .filter(event => event.id !== featured.id)
@@ -11,7 +29,7 @@ export default function FeaturedEvents({ events = [], upcoming = [] }) {
 
   return (
     <section className={styles.home} aria-label="Upcoming events">
-      <div className={styles.homeLayout}>
+      <div ref={strip} className={styles.homeLayout}>
         <article className={styles.feature}>
           {featured.cover_image_url && <img className={styles.poster} src={featured.cover_image_url} alt="" />}
           <div className={styles.copy}>
