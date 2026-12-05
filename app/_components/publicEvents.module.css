@@ -97,11 +97,22 @@
   list-style: none;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
-.list li { border-top: 1px solid #e8d4d8; padding-top: 16px; }
+.list li {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(14px, 3vw, 36px);
+}
+
+.list li + li { border-top: 1px solid #f2c8d3; padding-top: 20px; }
+
+.listArt { flex: 0 0 min(36%, 280px); min-width: 0; }
+.listArt img { display: block; width: 100%; max-height: 240px; object-fit: contain; object-position: left top; }
+.listCopy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.listCopy p { max-width: 65ch; line-height: 1.55; }
 .list h2 { margin: 0 0 8px; }
 .detailCover { width: 100%; max-height: 540px; object-fit: contain; object-position: left center; margin-top: 20px; }
 .description { max-width: 70ch; white-space: pre-wrap; line-height: 1.65; }
