@@ -151,7 +151,8 @@
       <summary>More information <span class="parlor-cookie-chevron" aria-hidden="true"></span></summary>
       <div class="parlor-cookie-settings">
         <p>Essential cookies and storage support sign-in, shopping, and remembering your cookie choice.</p>
-        <p>The Parlor and Google Analytics measure readership separately. Google Ads measurement helps us understand how ad campaigns perform. Google may receive cookieless measurement signals when its cookies are off. <a href="/privacy">Privacy policy</a></p>
+        <p>The Parlor and Google Analytics measure readership separately. Google Ads measurement helps us understand how ad campaigns perform. Google may receive cookieless measurement signals when its cookies are off.</p>
+        <p>To find out more about how your data is stored and used across the site, check out our <a href="/privacy">privacy policy</a>.</p>
       </div>
     </details>
     <details class="parlor-cookie-disclosure" id="parlor-cookie-manage">
