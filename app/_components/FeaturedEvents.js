@@ -7,12 +7,19 @@ import styles from './publicEvents.module.css'
 export default function FeaturedEvents({ events = [], upcoming = [], scrolling = false }) {
   const drawerId = useId()
   const toggleRef = useRef(null)
+  const closeRef = useRef(null)
   const [hovering, setHovering] = useState(false)
   const [pinned, setPinned] = useState(false)
   const open = hovering || pinned
   const setDrawerPanel = useCallback(panel => {
     if (panel) panel.inert = !open
   }, [open])
+
+  function closeDrawer() {
+    setHovering(false)
+    setPinned(false)
+    toggleRef.current?.focus()
+  }
 
   const [featured] = events
   if (!featured) return null
@@ -49,25 +56,32 @@ export default function FeaturedEvents({ events = [], upcoming = [], scrolling =
             }}
             onKeyDown={event => {
               if (event.key !== 'Escape' || !open) return
-              setHovering(false)
-              setPinned(false)
-              toggleRef.current?.focus()
+              closeDrawer()
             }}
           >
             <button
               ref={toggleRef}
               type="button"
               className={styles.drawerToggle}
-              aria-label={open ? "Close upcoming events" : "Upcoming events"}
+              aria-label="Upcoming events"
+              tabIndex={open ? -1 : undefined}
               aria-expanded={open}
               aria-controls={drawerId}
-              onClick={() => { setPinned(!pinned); setHovering(false) }}
+              onClick={event => {
+                if (pinned) { closeDrawer(); return }
+                setPinned(true)
+                setHovering(false)
+                if (event.detail === 0) requestAnimationFrame(() => closeRef.current?.focus())
+              }}
             >
               <span className={styles.drawerChevron} aria-hidden="true" />
-              {!open && <span>Upcoming events</span>}
+              <span className={styles.drawerLabel}>Upcoming events</span>
             </button>
             <section id={drawerId} className={styles.other} aria-label="Other upcoming events" aria-hidden={!open} ref={setDrawerPanel}>
-              <h2>Other upcoming events</h2>
+              <div className={styles.drawerHeader}>
+                <h2>Other upcoming events</h2>
+                <button ref={closeRef} type="button" className={styles.drawerClose} aria-label="Close upcoming events" onClick={closeDrawer}>×</button>
+              </div>
               <ul>
                 {others.map((event, index) => (
                   <li key={event.id}>

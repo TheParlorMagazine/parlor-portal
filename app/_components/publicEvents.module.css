@@ -61,22 +61,21 @@
 
 .drawerToggle {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
   z-index: 1;
   pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding-inline: 14px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   white-space: nowrap;
   font: inherit;
   font-size: .875rem;
-  min-width: 144px;
+  width: 48px;
   min-height: 48px;
   border: 1px solid #655159;
-  border-radius: 6px;
+  border-radius: 6px 0 0 6px;
   background: #171316;
   color: #f2b8c6;
   cursor: pointer;
@@ -90,9 +89,29 @@
   transform: rotate(45deg);
 }
 
-.upcomingDrawer[data-open='true'] .drawerToggle { justify-content: flex-end; background: transparent; border-color: transparent; }
-.upcomingDrawer[data-open='true'] .drawerChevron { transform: rotate(225deg); }
-.drawerToggle:focus-visible { outline: 2px solid #f2b8c6; outline-offset: -4px; }
+.drawerLabel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  padding-block: 12px;
+}
+
+.upcomingDrawer[data-open='true'] .drawerToggle { opacity: 0; z-index: 0; }
+.drawerToggle:focus-visible, .drawerClose:focus-visible { outline: 2px solid #f2b8c6; outline-offset: -4px; }
+
+.drawerHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.drawerClose {
+  flex: 0 0 28px;
+  min-height: 28px;
+  background: transparent;
+  border: 0;
+  color: #f2b8c6;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+}
 
 .other {
   height: 100%;
@@ -198,7 +217,7 @@
   }
   .copy, .other { padding-block: clamp(24px, 4vw, 58px); }
   .upcomingDrawer { display: block; }
-  .homeLayout:has(.upcomingDrawer) .copy { padding-inline-end: 156px; }
+  .homeLayout:has(.upcomingDrawer) .copy { padding-inline-end: 64px; }
 }
 
 @media (max-width: 520px) {
@@ -308,6 +327,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .homeLayout { transition: opacity 220ms ease; }
   .other { transition: transform 280ms ease, visibility 280ms; }
+  .drawerToggle { transition: opacity 180ms ease; }
   .stripScrolling { opacity: 0.5; }
 }
 
