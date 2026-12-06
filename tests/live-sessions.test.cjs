@@ -10,3 +10,16 @@ const req=body=>new Request('https://www.theparlormagazine.com/api/live-session'
 test('anonymous presence cannot impersonate members, choose row IDs or forge locations',async()=>{let f=await ingest();let r=await f.api.POST(req({instance_id:instance,path:'/shop?private=1',member_id:member,visitor_id:member,country:'Spoofed',city:'Spoofed',device:'mobile'}));assert.equal(r.status,200);const token=(await r.json()).token;assert.equal(f.calls[0].p_member,null);assert.notEqual(f.calls[0].p_visitor,member);assert.equal(f.calls[0].p_country,'Host country');assert.equal(f.calls[0].p_page,'/shop');await f.api.POST(req({token,ended:true}));assert.equal(f.deleted.length,1);await f.api.POST(req({token:token+'forged',ended:true}));assert.equal(f.deleted.length,1);f=await ingest({id:member});await f.api.POST(req({instance_id:instance,path:'/shop',member_id:'victim'}));assert.equal(f.calls[0].p_member,member);assert.equal((await f.api.POST(req({path:'/shop'}))).status,400);f=await ingest(null,true);assert.equal((await f.api.POST(req({instance_id:instance,path:'/shop'}))).status,503)})
 async function admin(user,role='admin',fail=false){let reads=0;const rows=Array.from({length:1001},(_,i)=>({visitor_id:String(i),member_id:i===0?member:null,last_seen:new Date().toISOString(),members:{full_name:'Reader One',email:'reader@example.test'}}));const db={from(){reads++;const q={select(){return q},gte(k){assert.equal(k,'last_seen');return q},order(){return q},range:async(a,b)=>({data:rows.slice(a,b+1),error:fail?{}:null})};return q}};const api=await load('app/api/admin/live-sessions/route.js',{'../../../../lib/apiAuth':{requireUser:async()=>user,serviceClient:()=>db,memberOf:async()=>({role})}});return{api,get reads(){return reads}}}
 test('live identities are staff-only, private and include sessions beyond the first 1000',async()=>{for(const[user,role,status]of [[null,'admin',401],[{id:'reader'},'member',403],[{id:'writer'},'writer',403]]){const f=await admin(user,role);assert.equal((await f.api.GET(new Request('https://test.invalid'))).status,status);assert.equal(f.reads,0)}let f=await admin({id:'staff'}),r=await f.api.GET(new Request('https://test.invalid'));assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);const data=await r.json();assert.equal(data.count,1001);assert.equal(data.sessions.find(s=>s.member_id).email,'reader@example.test');assert.equal(data.sessions.find(s=>!s.member_id).email,null);assert.equal(f.reads,2);f=await admin({id:'staff'},'admin',true);assert.equal((await f.api.GET(new Request('https://test.invalid'))).status,503)})
+
+test('live location uses the country header when Netlify geo metadata is incomplete', async () => {
+  const {liveLocation} = await helper({NETLIFY:'true'})
+  const location = liveLocation(new Request('https://test.invalid', {
+    headers: {
+      'x-nf-geo': JSON.stringify({subdivision:{name:'Emilia-Romagna'},city:'Imola'}),
+      'x-country':'IT',
+    },
+  }))
+  assert.equal(location.country, 'IT')
+  assert.equal(location.region, 'Emilia-Romagna')
+  assert.equal(location.city, 'Imola')
+})

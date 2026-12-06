@@ -12,7 +12,7 @@ export default function GoogleConversionTracker() {
     let alive = true, timer, busy = false, attempts = 0
     const client = createClient()
     async function check() {
-      if (!alive || busy || window.ParlorConsent?.analytics() !== true) return
+      if (!alive || busy || window.ParlorConsent?.googleAnalytics?.() !== true) return
       busy = true
       try {
         const {data:{session}} = await client.auth.getSession()
