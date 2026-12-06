@@ -10,10 +10,15 @@ const PINK = '#f2b8c6'
 const DP   = '#c4364a'
 const inputSt = { width: '100%', padding: '9px 12px', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '13px', fontFamily: ff, outline: 'none', boxSizing: 'border-box' }
 
-function NewsletterEventsEditor({ options, initialSelection, token, onSaved }) {
+const eventActionStyle = { padding: '7px 12px', border: '1px solid #ddd', borderRadius: 6, background: '#fff', color: '#333', font: 'inherit', fontSize: 13, cursor: 'pointer' }
+
+function NewsletterEventsEditor({ options, initialSelection, token, onSaved, onOpenMedia }) {
   const [selection, setSelection] = useState(initialSelection)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [imageEditor, setImageEditor] = useState(null)
+  const [draggingImage, setDraggingImage] = useState(null)
+  const [addingEvent, setAddingEvent] = useState(false)
   const byId = new Map(options.map(event => [event.id, event]))
   const available = options.filter(event => !selection.some(row => row.id === event.id))
 
@@ -23,10 +28,16 @@ function NewsletterEventsEditor({ options, initialSelection, token, onSaved }) {
   }
 
   async function upload(id, file) {
-    if (!file) return
+    if (!file || busy) return
+    if (!file.type.startsWith('image/')) {
+      setMessage('Choose an image file.')
+      return
+    }
     setBusy(true)
+    setMessage('Uploading image…')
     try {
-      setThumbnail(id, await uploadToCloudinary(file, 'newsletter'))
+      setThumbnail(id, await uploadToCloudinary(file, 'parlor/newsletter'))
+      setImageEditor(null)
     } catch {
       setMessage('Thumbnail upload failed.')
     } finally {
@@ -56,52 +67,86 @@ function NewsletterEventsEditor({ options, initialSelection, token, onSaved }) {
 
   return (
     <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: '12px 16px 16px', minWidth: 0 }}>
-      <label style={{ fontSize: 13 }}>
-        Add an upcoming event
-        <select value="" disabled={!available.length} style={{ ...inputSt, marginTop: 6 }} onChange={event => {
-          const id = event.target.value
-          if (!id) return
-          setSelection(rows => [...rows, { id, thumbnail: '' }])
-          setMessage('')
-        }}>
-          <option value="">{available.length ? 'Choose an event…' : 'No more upcoming events'}</option>
-          {available.map(event => <option key={event.id} value={event.id}>{event.title}</option>)}
-        </select>
-      </label>
       {selection.map(({ id, thumbnail }) => {
         const event = byId.get(id)
         if (!event) return null
         const image = thumbnail || event.cover_image_url
         return (
-          <div key={id} style={{ borderBottom: '1px solid #eee', padding: '12px 0', display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            {image && <img src={image} alt="" width="76" height="76" style={{ objectFit: 'contain', borderRadius: 6 }} />}
-            <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-              <strong>{event.title}</strong>
-              <label style={{ display: 'block', fontSize: 13, margin: '6px 0' }}>
-                Newsletter thumbnail URL
-                <input value={thumbnail} placeholder="Use the event cover" style={inputSt}
-                  onChange={e => setThumbnail(id, e.target.value)} />
-              </label>
-              <label style={{ display: 'block', fontSize: 13, marginBottom: 8 }}>
-                Upload a thumbnail
-                <input type="file" accept="image/*" style={{ display: 'block', maxWidth: '100%' }} onChange={e => {
+          <div key={id} style={{ borderBottom: '1px solid #eee', padding: '12px 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+              <div
+                onDragOver={e => {
+                  if (!e.dataTransfer.types.includes('Files')) return
+                  e.preventDefault()
+                  if (!busy) setDraggingImage(id)
+                }}
+                onDragLeave={e => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) setDraggingImage(null)
+                }}
+                onDrop={e => {
+                  e.preventDefault()
+                  setDraggingImage(null)
+                  upload(id, e.dataTransfer.files[0])
+                }}
+                style={{ position: 'relative', width: 124, height: 110, background: '#f5f1ef', borderRadius: 8, overflow: 'hidden', outline: draggingImage === id ? '2px dashed #7a2531' : undefined }}
+              >
+                {image && <img src={image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                <button type="button" aria-label={`Change image for ${event.title}`} aria-expanded={imageEditor === id}
+                  onClick={() => setImageEditor(imageEditor === id ? null : id)}
+                  style={{ ...eventActionStyle, position: 'absolute', inset: 'auto 6px 6px', background: '#111', borderColor: '#111', color: '#fff' }}>
+                  {draggingImage === id ? 'Drop image' : image ? 'Change image' : 'Add image'}
+                </button>
+              </div>
+              <strong style={{ flex: '1 1 160px', minWidth: 0 }}>{event.title}</strong>
+              <button type="button" aria-label={`Remove event: ${event.title}`} style={eventActionStyle} onClick={() => {
+                setSelection(rows => rows.filter(row => row.id !== id))
+                if (imageEditor === id) setImageEditor(null)
+                setMessage('')
+              }}>Remove event</button>
+            </div>
+            {imageEditor === id && (
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                <button type="button" style={eventActionStyle} onClick={() => onOpenMedia({ onPick: url => {
+                  setThumbnail(id, url)
+                  setImageEditor(null)
+                } })}>Choose from archive</button>
+                <input hidden id={`newsletter-event-upload-${id}`} type="file" accept="image/*" onChange={e => {
                   const file = e.target.files?.[0]
                   e.target.value = ''
                   upload(id, file)
                 }} />
-              </label>
-              {thumbnail && <button type="button" onClick={() => setThumbnail(id, '')}>Use event cover</button>}
-              <button type="button" onClick={() => {
-                setSelection(rows => rows.filter(row => row.id !== id))
-                setMessage('')
-              }}>Remove event</button>
-            </div>
+                <button type="button" style={eventActionStyle} onClick={() => document.getElementById(`newsletter-event-upload-${id}`).click()}>
+                  Upload from computer
+                </button>
+                {thumbnail && <button type="button" style={eventActionStyle} onClick={() => {
+                  setThumbnail(id, '')
+                  setImageEditor(null)
+                }}>Use event cover</button>}
+                <span style={{ fontSize: 13, color: '#666' }}>Or drop an image onto the thumbnail.</span>
+              </div>
+            )}
           </div>
         )
       })}
-      <button type="button" onClick={save} style={{ marginTop: 12, padding: '8px 14px', background: '#0a0a0a', color: '#fff', border: 0, borderRadius: 6 }}>
-        Save upcoming events
-      </button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 12 }}>
+        <button type="button" disabled={!available.length} aria-expanded={addingEvent && !!available.length} style={eventActionStyle}
+          onClick={() => setAddingEvent(!addingEvent)}>Add event</button>
+        {addingEvent && !!available.length && (
+          <select aria-label="Choose an upcoming event" value="" style={{ ...inputSt, width: 'auto', maxWidth: '100%' }} onChange={event => {
+            const id = event.target.value
+            if (!id) return
+            setSelection(rows => [...rows, { id, thumbnail: '' }])
+            setAddingEvent(false)
+            setMessage('')
+          }}>
+            <option value="">Choose an event…</option>
+            {available.map(event => <option key={event.id} value={event.id}>{event.title}</option>)}
+          </select>
+        )}
+        <button type="button" onClick={save} style={{ ...eventActionStyle, background: '#0a0a0a', color: '#fff', borderColor: '#0a0a0a' }}>
+          Save upcoming events
+        </button>
+      </div>
       {message && <p role="status" style={{ fontSize: 13 }}>{message}</p>}
     </fieldset>
   )
@@ -196,7 +241,7 @@ export default function NewsletterTab({ supabase }) {
   const [annImgUploading, setAnnImgUploading]   = useState(false)
   const [annImgDragOver, setAnnImgDragOver]     = useState(false)
   // Shared media picker
-  const [mediaPicker, setMediaPicker]   = useState(null) // null | 'promo' | 'announcement'
+  const [mediaPicker, setMediaPicker]   = useState(null) // Built-in image target or an event thumbnail callback
   const [mediaFiles, setMediaFiles]     = useState([])
   const [mediaFolder, setMediaFolder]   = useState('body')
   const [mediaLoading, setMediaLoading] = useState(false)
@@ -470,6 +515,7 @@ export default function NewsletterTab({ supabase }) {
   function pickMediaUrl(url) {
     if (mediaPicker === 'promo') setIssueImg(url)
     if (mediaPicker === 'announcement') setAnnouncementImg(url)
+    mediaPicker?.onPick?.(url)
     setMediaPicker(null)
   }
 
@@ -573,7 +619,7 @@ export default function NewsletterTab({ supabase }) {
 
               {sec.key === 'upcomingEvents' && isOpen && data?.eventOptions && (
                 <NewsletterEventsEditor options={data.eventOptions} initialSelection={data.eventSelection}
-                  token={token} onSaved={() => {
+                  token={token} onOpenMedia={openMediaPicker} onSaved={() => {
                     const announcement = announcementRef.current
                     return load(undefined, undefined, announcement.title || announcement.text ? announcement : null)
                   }} />
@@ -793,10 +839,10 @@ export default function NewsletterTab({ supabase }) {
                   ? <div style={{ textAlign: 'center', padding: 40, color: '#bbb', fontFamily: ff }}>No images in this folder.</div>
                   : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
                       {mediaFiles.map(file => (
-                        <div key={file.name} onClick={() => pickMediaUrl(getMediaUrl(file.name))}
-                          style={{ aspectRatio: '1', borderRadius: 6, overflow: 'hidden', cursor: 'pointer', border: '2px solid #f0f0f0', background: '#f8f8f8' }}>
+                        <button type="button" key={file.name} aria-label={`Choose ${file.name}`} onClick={() => pickMediaUrl(getMediaUrl(file.name))}
+                          style={{ padding: 0, aspectRatio: '1', borderRadius: 6, overflow: 'hidden', cursor: 'pointer', border: '2px solid #f0f0f0', background: '#f8f8f8' }}>
                           <img src={getMediaUrl(file.name)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                        </div>
+                        </button>
                       ))}
                     </div>
               }
