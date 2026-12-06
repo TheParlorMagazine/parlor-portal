@@ -181,6 +181,7 @@
   .home { padding-block: 0; }
   .feature { align-items: stretch; }
   .poster {
+    width: 29%;
     max-height: none;
     object-position: center;
   }

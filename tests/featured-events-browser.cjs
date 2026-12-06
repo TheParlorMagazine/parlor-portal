@@ -22,8 +22,11 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
   const toggle=page.getByRole('button',{name:'Other upcoming events'})
   assert.equal(await toggle.count(),count>1&&width>1024?1:0)
   if(count>1&&width>1024){
+   const panel = page.locator('[id=' + JSON.stringify(await toggle.getAttribute('aria-controls')) + ']')
+   assert.equal(await panel.evaluate(node => node.inert),true)
    await toggle.hover()
    await sidebar.waitFor()
+   assert.equal(await panel.evaluate(node => node.inert),false)
    await page.mouse.move(0,0)
    await sidebar.waitFor({state:'hidden'})
    await toggle.focus()
@@ -37,6 +40,7 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
    await page.keyboard.press('Escape')
    await sidebar.waitFor({state:'hidden'})
    assert.equal(await toggle.getAttribute('aria-expanded'),'false')
+   assert.equal(await panel.evaluate(node => node.inert),true)
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.close()

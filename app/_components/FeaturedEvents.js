@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { publicEventPath, publicEventWhen } from '../../lib/publicEvents'
 import styles from './publicEvents.module.css'
 
@@ -10,6 +10,9 @@ export default function FeaturedEvents({ events = [], upcoming = [], scrolling =
   const [hovering, setHovering] = useState(false)
   const [pinned, setPinned] = useState(false)
   const open = hovering || pinned
+  const setDrawerPanel = useCallback(panel => {
+    if (panel) panel.inert = !open
+  }, [open])
 
   const [featured] = events
   if (!featured) return null
@@ -62,7 +65,7 @@ export default function FeaturedEvents({ events = [], upcoming = [], scrolling =
             >
               <span aria-hidden="true" />
             </button>
-            <section id={drawerId} className={styles.other} aria-label="Other upcoming events" aria-hidden={!open} {...(!open && { inert: '' })}>
+            <section id={drawerId} className={styles.other} aria-label="Other upcoming events" aria-hidden={!open} ref={setDrawerPanel}>
               <h2>Other upcoming events</h2>
               <ul>
                 {others.map((event, index) => (
