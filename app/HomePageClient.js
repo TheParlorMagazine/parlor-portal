@@ -1,6 +1,6 @@
 'use client'
 
-import EventsDrawerSection from './_components/EventsDrawerSection'
+import SiteNavigationDrawer from './_components/SiteNavigationDrawer'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { cardImagePosition } from '../lib/articleCardImage'
 import { republishedCardCreditHtml } from '../lib/articleCardCredits'
@@ -42,11 +42,6 @@ const ARTICLES = [
 ]
 
 const NAV_LINKS = ["Work & Wealth", "Society & Culture", "World & Politics", "Perspectives & Identity"]
-
-const ABOUT_LINKS = [
-  { label: "About", href: "/about/mission" },
-  { label: "Contact Us", href: "/contact" },
-]
 
 function esc(s) { return (s ?? "").toString() }
 
@@ -1681,47 +1676,7 @@ export default function HomePageClient({ initial = {} }) {
       </header>
 
       {/* ── Issues / Collections side drawer ── */}
-      <div className={`nav-drawer-backdrop${drawerOpen ? ' open' : ''}`} onClick={() => setDrawerOpen(false)} />
-      <aside className={`nav-drawer${drawerOpen ? ' open' : ''}`} aria-hidden={!drawerOpen}>
-        <div className="nav-drawer-head">
-          <span className="nav-drawer-brand">The Parlor</span>
-          <button className="nav-drawer-close" aria-label="Close menu" onClick={() => setDrawerOpen(false)}>&times;</button>
-        </div>
-
-        <div className="nav-drawer-section">
-          <a href="/shop" className="nav-drawer-item"><span className="nav-drawer-title">Shop</span></a>
-          <a href="/buy-us-a-birthday-gift" className="nav-drawer-item"><span className="nav-drawer-title">Donate</span></a>
-          {ABOUT_LINKS.map(l => (
-            <a key={l.label} href={l.href} className="nav-drawer-item"><span className="nav-drawer-title">{l.label}</span></a>
-          ))}
-        </div>
-
-        <EventsDrawerSection />
-
-        <div className="nav-drawer-section">
-          <div className="nav-drawer-label">Issues</div>
-          {issuesList.length === 0 ? (
-            <div className="nav-drawer-empty">No issues yet.</div>
-          ) : (
-            issuesList.map(iss => (
-              <a key={iss.id} href={iss.href} className="nav-drawer-item">
-                <span className="nav-drawer-num">{iss.number ? `Issue ${String(iss.number).padStart(2, '0')}` : 'Inaugural Issue'}</span>
-                <span className="nav-drawer-title">{iss.title}</span>
-              </a>
-            ))
-          )}
-        </div>
-
-        <div className="nav-drawer-section">
-          <div className="nav-drawer-label">Circulating Library</div>
-          <div className="nav-drawer-empty">Coming soon.</div>
-        </div>
-
-        <div className="nav-drawer-section">
-          <div className="nav-drawer-label">Games, Puzzles and Quizzes</div>
-          <div className="nav-drawer-empty">Coming soon.</div>
-        </div>
-      </aside>
+      <SiteNavigationDrawer drawerOpen={drawerOpen} onClose={() => setDrawerOpen(false)} issuesList={issuesList} />
 
       {/* ── ISSUE HERO CAROUSEL — The World We're Building (Issue 02) ── */}
       {heroSlides.length > 0 && (() => {
