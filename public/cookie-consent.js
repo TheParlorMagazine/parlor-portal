@@ -3,12 +3,26 @@
   if(window.ParlorConsent)return
   const KEY='parlor_cookie_consent',MAX_AGE=180*86400000
   const privacy=()=>navigator.doNotTrack==='1'||window.doNotTrack==='1'||!!navigator.globalPrivacyControl
-  function read(){try{const v=JSON.parse(localStorage.getItem(KEY));return v?.version===1&&typeof v.analytics==='boolean'&&Number.isFinite(v.savedAt)&&v.savedAt<=Date.now()&&Date.now()-v.savedAt<MAX_AGE?v:null}catch{return null}}
+  function read() {
+    try {
+      const choice = JSON.parse(localStorage.getItem(KEY))
+      if (!Number.isFinite(choice?.savedAt) || choice.savedAt > Date.now() || Date.now() - choice.savedAt >= MAX_AGE) return null
+      if (choice.version === 1 && typeof choice.analytics === 'boolean') {
+        return { audience: choice.analytics, google: choice.analytics }
+      }
+      if ((choice.version === 2 || choice.version === 3) && typeof choice.audience === 'boolean' && typeof choice.google === 'boolean') {
+        return { ...choice, ads: choice.version === 3 && choice.ads === true }
+      }
+      return null
+    } catch {
+      return null
+    }
+  }
   let regionReady=false,consentRequired=true
-  const allowed=()=>!privacy()&&(read()?.analytics ?? (regionReady&&!consentRequired))
+  const allowed = category => !privacy() && (read()?.[category] ?? (category !== 'ads' && regionReady && !consentRequired))
   let pagePath=location.pathname
   const adminPage=()=>/^\/(?:admin|dashboard)(?:\/|$)/i.test(pagePath)
-  window.ParlorConsent={analytics:allowed,open:()=>show(true),setPage:path=>{pagePath=path;syncPage()}}
+  window.ParlorConsent={analytics:()=>allowed("audience"),googleAnalytics:()=>allowed("google"),googleAds:()=>allowed("ads"),open:()=>show("manage"),setPage:path=>{pagePath=path;syncPage()}}
   const style=document.createElement('style');style.textContent=`
 .parlor-cookie {
   box-sizing: border-box;
@@ -43,7 +57,6 @@
 }
 .parlor-cookie button.choice { font-weight: 600; }
 .parlor-cookie button.prefs {
-  grid-column: 1 / -1;
   justify-self: center;
   background: transparent;
   border-color: transparent;
@@ -55,6 +68,11 @@
 .parlor-cookie-settings { margin-top: 6px; }
 .parlor-cookie-settings p { font-size: 13px; }
 .parlor-cookie-settings p + p { margin-top: 6px; }
+.parlor-cookie-settings h3 { font-size: 15px; margin: 0 0 5px; }
+.parlor-cookie-category { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #e6c6d0; }
+.parlor-cookie-category strong { display: block; font-size: 14px; }
+.parlor-cookie-category input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #7a263a; }
+.parlor-cookie-category .status { white-space: nowrap; font-size: 13px; }
 .parlor-cookie button:disabled { opacity: .55; cursor: default; }
 .parlor-cookie [hidden] { display: none !important; }
 @media (max-width: 700px) {
@@ -69,37 +87,113 @@
   const box=document.createElement('section');box.className='parlor-cookie';box.setAttribute('aria-label','Cookie choices');box.hidden=true
   box.innerHTML=`
     <h2 tabindex="-1">Cookie preferences</h2>
-    <p>Optional analytics cookies help us understand how readers use The Parlor.</p>
+    <p>Optional audience measurement helps us understand how readers use The Parlor.</p>
     <div class="parlor-cookie-actions">
       <button type="button" class="choice" data-action="reject">Reject optional</button>
       <button type="button" class="choice" data-action="accept">Accept analytics</button>
-      <button type="button" class="prefs" data-action="preferences">Preferences</button>
+      <button type="button" class="prefs" data-action="information" aria-expanded="false" aria-controls="parlor-cookie-information">More information</button>
+      <button type="button" class="prefs" data-action="manage" aria-expanded="false" aria-controls="parlor-cookie-manage">Manage preferences</button>
     </div>
-    <div class="parlor-cookie-settings" hidden>
-      <p>Essential cookies stay on for sign-in and shopping.</p>
-      <p>Google may receive cookieless measurement signals when analytics cookies are off. <a href="/privacy">Privacy policy</a></p>
-      <p class="parlor-cookie-signal" hidden>Your browser’s privacy signal keeps optional analytics off.</p>
+    <div class="parlor-cookie-settings" id="parlor-cookie-information" hidden>
+      <p>Essential cookies and storage support sign-in, shopping, and remembering your cookie choice.</p>
+      <p>The Parlor and Google Analytics measure readership separately. Google Ads measurement helps us understand how ad campaigns perform. Google may receive cookieless measurement signals when its cookies are off. <a href="/privacy">Privacy policy</a></p>
+    </div>
+    <div class="parlor-cookie-settings" id="parlor-cookie-manage" hidden>
+      <h3 tabindex="-1">Manage preferences</h3>
+      <div class="parlor-cookie-category">
+        <div><strong>Essential</strong><p>Sign-in, shopping, and your cookie choice.</p></div>
+        <span class="status">Always on</span>
+      </div>
+      <label class="parlor-cookie-category">
+        <div><strong>The Parlor’s audience measurement</strong><p>Helps us count visits and understand how readers use the site.</p></div>
+        <input type="checkbox" role="switch" data-category="audience" aria-label="The Parlor’s audience measurement">
+      </label>
+      <label class="parlor-cookie-category">
+        <div><strong>Google Analytics</strong><p>Allows Google Analytics cookies to measure site usage.</p></div>
+        <input type="checkbox" role="switch" data-category="google" aria-label="Google Analytics">
+      </label>
+      <label class="parlor-cookie-category">
+        <div><strong>Google Ads measurement</strong><p>Allows Google to link activity on The Parlor to ads you clicked.</p></div>
+        <input type="checkbox" role="switch" data-category="ads" aria-label="Google Ads measurement">
+      </label>
+      <p class="parlor-cookie-signal" hidden>Your browser’s privacy signal keeps optional measurement off.</p>
+      <button type="button" data-action="save">Save preferences</button>
     </div>
   `
   document.body.append(box)
-  function show(settings = false) {
+  function show(view) {
     if (adminPage()) return
     box.hidden = false
-    box.querySelector('.parlor-cookie-settings').hidden = !settings
-    box.querySelector('[data-action="preferences"]').hidden = settings
-    box.querySelector('[data-action="accept"]').disabled = privacy()
-    box.querySelector('.parlor-cookie-signal').hidden = !privacy()
-    if (settings) box.querySelector('h2').focus()
+    for (const section of ['information', 'manage']) {
+      const expanded = view === section
+      box.querySelector('#parlor-cookie-' + section).hidden = !expanded
+      box.querySelector('[data-action="' + section + '"]').setAttribute('aria-expanded', expanded)
+    }
+    const blocked = privacy()
+    for (const input of box.querySelectorAll('[data-category]')) {
+      input.checked = allowed(input.dataset.category)
+      input.disabled = blocked
+    }
+    box.querySelector('[data-action="accept"]').disabled = blocked
+    box.querySelector('.parlor-cookie-signal').hidden = !blocked
+    if (view === 'manage') box.querySelector('h3').focus()
   }
-  function save(analytics){const previous=allowed();try{localStorage.setItem(KEY,JSON.stringify({version:1,analytics:analytics&&!privacy(),savedAt:Date.now()}))}catch{box.querySelector('p').textContent='Your browser could not save this choice. Optional analytics remain off. You can keep browsing.';return}box.hidden=true;window.dispatchEvent(new Event('parlor-consent-change'));if(previous&&!allowed()){
-    for(const key of['parlor_visitor_id','parlor_session_id'])try{localStorage.removeItem(key)}catch{}
-    try{sessionStorage.removeItem('parlor_country')}catch{}
-    for(const part of document.cookie.split(';')){const name=part.split('=')[0].trim();if(!/^_ga(?:_|$)|^_gid$|^_gat/.test(name))continue;const host=location.hostname.split('.');for(let i=0;i<host.length-1;i++)document.cookie=name+'=; Max-Age=0; Path=/; Domain=.'+host.slice(i).join('.');document.cookie=name+'=; Max-Age=0; Path=/'}
-    location.reload()
-  }}
-  box.addEventListener('click',event=>{const action=event.target.closest('button')?.dataset.action;if(action==='preferences')show(true);if(action==='reject')save(false);if(action==='accept')save(true)})
+  function save(audience, google, ads) {
+    const previousAudience = allowed('audience')
+    const previousGoogle = allowed('google')
+    const previousAds = allowed('ads')
+    const blocked = privacy()
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        version: 3, audience: audience && !blocked, google: google && !blocked, ads: ads && !blocked, savedAt: Date.now(),
+      }))
+    } catch {
+      box.querySelector('p').textContent = 'Your browser could not save this choice. You can keep browsing.'
+      return
+    }
+    const withdrewAudience = previousAudience && !allowed('audience')
+    const withdrewGoogle = previousGoogle && !allowed('google')
+    const withdrewAds = previousAds && !allowed('ads')
+    box.hidden = true
+    window.dispatchEvent(new Event('parlor-consent-change'))
+    if (withdrewAudience) {
+      for (const key of ['parlor_visitor_id', 'parlor_session_id']) {
+        try { localStorage.removeItem(key) } catch {}
+      }
+      try { sessionStorage.removeItem('parlor_country') } catch {}
+    }
+    if (withdrewGoogle || withdrewAds) {
+      const host = location.hostname.split('.')
+      for (const part of document.cookie.split(';')) {
+        const name = part.split('=')[0].trim()
+        const googleCookie = withdrewGoogle && /^_ga(?:_|$)|^_gid$|^_gat/.test(name)
+        const adsCookie = withdrewAds && /^_gcl(?:_|$)/.test(name)
+        if (!googleCookie && !adsCookie) continue
+        for (let i = 0; i < host.length - 1; i++) {
+          document.cookie = name + '=; Max-Age=0; Path=/; Domain=.' + host.slice(i).join('.')
+        }
+        document.cookie = name + '=; Max-Age=0; Path=/'
+      }
+    }
+    if (withdrewAudience || withdrewGoogle || withdrewAds) location.reload()
+  }
+  box.addEventListener('click', event => {
+    const button = event.target.closest('button')
+    const action = button?.dataset.action
+    if (action === 'information' || action === 'manage') {
+      const expanded = button.getAttribute('aria-expanded') === 'true'
+      show(expanded ? undefined : action)
+    }
+    if (action === 'reject') save(false, false, false)
+    if (action === 'accept') save(true, true, allowed("ads"))
+    if (action === 'save') save(
+      box.querySelector('[data-category="audience"]').checked,
+      box.querySelector('[data-category="google"]').checked,
+      box.querySelector('[data-category="ads"]').checked,
+    )
+  })
   window.addEventListener('storage',e=>{if(e.key===KEY){window.dispatchEvent(new Event('parlor-consent-change'));location.reload()}})
-  document.addEventListener('click',e=>{if(e.target.closest('[data-cookie-preferences]'))show(true)})
+  document.addEventListener('click',e=>{if(e.target.closest('[data-cookie-preferences]'))show("manage")})
   function syncPage(){if(adminPage()){box.hidden=true}else if(regionReady&&consentRequired&&!read())show();else{box.hidden=true}}
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4000)
   fetch('/api/geo',{cache:'no-store',signal:controller.signal}).then(response=>{if(!response.ok)throw new Error('Location unavailable');return response.json()}).then(data=>{consentRequired=data.consentRequired!==false}).catch(()=>{consentRequired=true}).finally(()=>{clearTimeout(timeout);regionReady=true;syncPage();window.dispatchEvent(new Event('parlor-consent-change'))})
