@@ -34,8 +34,7 @@ export default function FeaturedEvents({ events = [], upcoming = [], scrolling =
         <article className={styles.feature}>
           {featured.cover_image_url && <img className={styles.poster} src={featured.cover_image_url} alt={featured.title} />}
           <div className={styles.copy}>
-            <h2>Featured event</h2>
-            {!featured.cover_image_url && <p>{featured.title}</p>}
+            <h2>{featured.title}</h2>
             <time className={styles.date} dateTime={featured.starts_at}>{publicEventWhen(featured.starts_at)}</time>
             {featured.blurb && <p className={styles.featureBlurb}>{featured.blurb}</p>}
             <div className={styles.featureActions}>
@@ -75,7 +74,6 @@ export default function FeaturedEvents({ events = [], upcoming = [], scrolling =
               }}
             >
               <span className={styles.drawerChevron} aria-hidden="true" />
-              <span className={styles.drawerLabel}>Upcoming events</span>
             </button>
             <section id={drawerId} className={styles.other} aria-label="Other upcoming events" aria-hidden={!open} ref={setDrawerPanel}>
               <div className={styles.drawerHeader}>

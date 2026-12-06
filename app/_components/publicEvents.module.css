@@ -89,14 +89,6 @@
   transform: rotate(45deg);
 }
 
-.drawerLabel {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  padding-block: 12px;
-}
-
 .upcomingDrawer[data-open='true'] .drawerToggle { opacity: 0; z-index: 0; }
 .drawerToggle:focus-visible, .drawerClose:focus-visible { outline: 2px solid #f2b8c6; outline-offset: -4px; }
 

@@ -13,7 +13,7 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
   const feature=page.getByRole('article')
   await feature.waitFor()
   assert.equal(await feature.getByRole('link',{name:'Event details'}).getAttribute('href'),'/events/0')
-  assert.equal(await feature.getByRole('heading',{name:'Featured event',exact:true}).count(),1)
+  assert.equal(await feature.getByRole('heading',{name:'A Butterfly has Been Released',exact:true}).count(),1)
   if(count===1)assert.equal(await page.getByRole('link',{name:'All events'}).getAttribute('href'),'/events')
   const cover=feature.locator('img')
   assert.equal(await cover.evaluate(node=>getComputedStyle(node).objectFit),'contain')
