@@ -1,11 +1,15 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
+import { IntroEditor } from './CampaignsTab'
 import NewsletterAnnouncementEditor from './NewsletterAnnouncementEditor'
 import { confirmDialog } from '../../../lib/confirmDialog'
 import { uploadToCloudinary } from '../../../lib/uploadImage'
 
 const ff   = "'Source Serif 4', Georgia, serif"
+const emptyEmailHeader = { subject: '', preheader: '', intro: '', background: '' }
+const uploadIntroImage = file => uploadToCloudinary(file, 'parlor/newsletter')
+
 const PINK = '#f2b8c6'
 const DP   = '#c4364a'
 const inputSt = { width: '100%', padding: '9px 12px', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '13px', fontFamily: ff, outline: 'none', boxSizing: 'border-box' }
@@ -209,6 +213,11 @@ const SECTION_DEFS = [
 ]
 
 export default function NewsletterTab({ supabase }) {
+  const [emailHeader, setEmailHeader] = useState(emptyEmailHeader)
+  const [headerReady, setHeaderReady] = useState(false)
+  const [headerDirty, setHeaderDirty] = useState(false)
+  const [headerSaving, setHeaderSaving] = useState(false)
+  const [headerMessage, setHeaderMessage] = useState('')
   const [data, setData]           = useState(null)
   const [loading, setLoading]     = useState(true)
   const [mode, setMode]           = useState('desktop')
@@ -342,6 +351,8 @@ export default function NewsletterTab({ supabase }) {
         const res = await fetch('/api/admin/newsletter/settings', { headers: { Authorization: `Bearer ${tok}` } })
         if (res.ok) {
           const d = await res.json()
+          setEmailHeader({ ...emptyEmailHeader, ...d.emailHeader })
+          setHeaderReady(true)
           const saved = { ...defaultSections, ...d.sections }
           saved.upcomingEvents ??= saved.featuredEvent !== false || saved.otherEvents !== false
           setSections(saved)
@@ -387,9 +398,38 @@ export default function NewsletterTab({ supabase }) {
     if (key === 'shopAd' && opening) loadShopProducts()
   }
 
+  function updateEmailHeader(key, value) {
+    setEmailHeader(current => ({ ...current, [key]: value }))
+    setHeaderDirty(true)
+    setHeaderMessage('')
+  }
+
+  async function saveEmailHeader() {
+    setHeaderSaving(true)
+    setHeaderMessage('')
+    try {
+      const response = await fetch('/api/admin/newsletter/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
+        body: JSON.stringify({ emailHeader }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Could not save the newsletter header.')
+      setEmailHeader(result.emailHeader)
+      setHeaderDirty(false)
+      const announcement = announcementRef.current
+      await load(undefined, undefined, announcement.title || announcement.text ? announcement : null)
+      setHeaderMessage('Newsletter header saved.')
+    } catch (error) {
+      setHeaderMessage(error.message || 'Could not save the newsletter header.')
+    } finally {
+      setHeaderSaving(false)
+    }
+  }
+
   async function sendTest(event) {
     event.preventDefault()
-    if (testSending || sending || !testEmail.trim()) return
+    if (testSending || sending || headerDirty || headerSaving || !testEmail.trim()) return
     setTestSending(true); setTestMessage('')
     try {
       // Render the current controls through the same live preview, including
@@ -410,7 +450,7 @@ export default function NewsletterTab({ supabase }) {
   }
 
   async function sendNow() {
-    if (sendReview || sending || testSending) return
+    if (sendReview || sending || testSending || headerSaving || (headerDirty && !retryCampaignId)) return
     if (!(await confirmDialog(retryCampaignId ? 'Retry the saved newsletter? This uses the version saved with the failed attempt.' : `Send the newsletter to ${data?.recipientCount ?? 'all'} active subscribers now?`))) return
     setSending(true); setMsg('')
     try {
@@ -547,8 +587,8 @@ export default function NewsletterTab({ supabase }) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
           <button onClick={() => load()} disabled={loading} style={{ padding: '8px 16px', background: '#fff', border: '1px solid #e0e0e0', borderRadius: '7px', color: '#555', fontSize: '13px', cursor: 'pointer', fontFamily: ff }}>↻ Refresh</button>
-          <button onClick={() => { setTestOpen(true); setTestMessage('') }} disabled={sending || testSending || loading || !data?.html || data?.empty || !!data?.error} style={{ padding: '8px 16px', background: '#fff', border: '1px solid #e0e0e0', borderRadius: 7, color: DP, fontFamily: ff, cursor: 'pointer' }}>Send Test</button>
-          <button onClick={sendNow} disabled={sending || testSending || loading || data?.empty || sendReview} title={data?.empty ? 'No content to send yet' : ''} style={{ padding: '8px 18px', background: (sending || data?.empty) ? '#ccc' : PINK, border: 'none', borderRadius: '7px', color: '#0a0a0a', fontSize: '13px', fontWeight: 600, cursor: (sending || data?.empty) ? 'default' : 'pointer', fontFamily: ff }}>
+          <button onClick={() => { setTestOpen(true); setTestMessage('') }} disabled={sending || testSending || headerDirty || headerSaving || loading || !data?.html || data?.empty || !!data?.error} style={{ padding: '8px 16px', background: '#fff', border: '1px solid #e0e0e0', borderRadius: 7, color: DP, fontFamily: ff, cursor: 'pointer' }}>Send Test</button>
+          <button onClick={sendNow} disabled={sending || testSending || headerSaving || (headerDirty && !retryCampaignId) || loading || data?.empty || sendReview} title={data?.empty ? 'No content to send yet' : ''} style={{ padding: '8px 18px', background: (sending || data?.empty) ? '#ccc' : PINK, border: 'none', borderRadius: '7px', color: '#0a0a0a', fontSize: '13px', fontWeight: 600, cursor: (sending || data?.empty) ? 'default' : 'pointer', fontFamily: ff }}>
             {sending ? 'Sending…' : sendReview ? 'Review required' : retryCampaignId ? 'Retry saved newsletter' : 'Send to subscribers now'}
           </button>
         </div>
@@ -568,6 +608,33 @@ export default function NewsletterTab({ supabase }) {
           </div>
         </form>
       </div>}
+
+      {headerReady && (
+        <fieldset disabled={headerSaving || sending || testSending} style={{ ...card, padding: 16, margin: '0 0 14px', minWidth: 0 }}>
+          <legend style={{ fontSize: 13, fontWeight: 600, padding: '0 4px' }}>Newsletter header</legend>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+            <label style={{ flex: '1 1 200px', fontSize: 13 }}>Subject line
+              <input style={{ ...inputSt, marginTop: 4 }} maxLength={200} value={emailHeader.subject}
+                placeholder="Use the automatic subject" onChange={event => updateEmailHeader('subject', event.target.value)} />
+            </label>
+            <label style={{ flex: '1 1 200px', fontSize: 13 }}>Preheader
+              <input style={{ ...inputSt, marginTop: 4 }} maxLength={250} value={emailHeader.preheader}
+                placeholder="Preview text shown in the inbox" onChange={event => updateEmailHeader('preheader', event.target.value)} />
+            </label>
+          </div>
+          <div style={{ fontSize: 13, marginBottom: 4 }}>Intro / Body Text (optional)</div>
+          <IntroEditor content={emailHeader.intro} onChange={value => updateEmailHeader('intro', value)}
+            bg={emailHeader.background} onBgChange={value => updateEmailHeader('background', value)}
+            supabase={supabase} onUpload={uploadIntroImage} />
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+            <button type="button" disabled={!headerDirty || headerSaving || sending || testSending}
+              style={saveBtnSt(!headerDirty || headerSaving || sending || testSending)} onClick={saveEmailHeader}>
+              {headerSaving ? 'Saving…' : 'Save newsletter header'}
+            </button>
+            {(headerMessage || headerDirty) && <span role="status" style={{ fontSize: 13, color: '#666' }}>{headerMessage || 'Save to update the preview and send.'}</span>}
+          </div>
+        </fieldset>
+      )}
 
       {/* Summary chips */}
       {data && !data.error && (
@@ -813,7 +880,7 @@ export default function NewsletterTab({ supabase }) {
           {loading ? <div style={{ padding: 60, color: '#999', fontStyle: 'italic' }}>Composing…</div>
             : data?.error ? <div style={{ padding: 60, color: DP }}>{data.error}</div>
             : data?.empty ? <div style={{ padding: 60, color: '#999', fontStyle: 'italic' }}>No published articles or events yet — the newsletter will fill in as you publish.</div>
-            : <iframe title="Newsletter preview" srcDoc={data?.html || ''} style={{ width: mode === 'mobile' ? '375px' : '640px', maxWidth: '100%', height: '640px', border: 'none', background: '#fff', borderRadius: '6px' }} />}
+            : <iframe title="Newsletter preview" sandbox="allow-popups" srcDoc={data?.html || ''} style={{ width: mode === 'mobile' ? '375px' : '640px', maxWidth: '100%', height: '640px', border: 'none', background: '#fff', borderRadius: '6px' }} />}
         </div>
       </div>
       {/* ── Media picker modal ── */}

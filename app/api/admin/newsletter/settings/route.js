@@ -1,3 +1,4 @@
+import { cleanNewsletterIntro } from '../../../../../lib/newsletterHeader'
 import { requireUser, serviceClient, memberOf } from '../../../../../lib/apiAuth'
 
 const ROLES = ['admin', 'editor', 'social_admin']
@@ -10,7 +11,9 @@ export async function GET(request) {
   if (!ROLES.includes(me.role)) return Response.json({ error: 'Forbidden' }, { status: 403 })
 
   const { data } = await db.from('newsletter_settings').select('sections, support_title, support_btn1, support_btn2').eq('id', 1).maybeSingle()
+  const { data: header } = await db.from('newsletter_settings').select('email_header').eq('id', 1).maybeSingle()
   return Response.json({
+    emailHeader: header?.email_header || {},
     sections: data?.sections || {},
     supportTitle: data?.support_title || '',
     supportBtn1:  data?.support_btn1  || '',
@@ -26,6 +29,25 @@ export async function PATCH(request) {
   if (!ROLES.includes(me.role)) return Response.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = await request.json().catch(() => ({}))
+  if (Object.hasOwn(body || {}, 'emailHeader')) {
+    const { subject, preheader, intro, background } = body.emailHeader || {}
+    if (typeof subject !== 'string' || subject.length > 200 ||
+        typeof preheader !== 'string' || preheader.length > 250 ||
+        typeof intro !== 'string' || intro.length > 50000 ||
+        typeof background !== 'string' || (background && !/^#[0-9a-f]{6}$/i.test(background))) {
+      return Response.json({ error: 'Check the subject, preheader, and intro length.' }, { status: 400 })
+    }
+    const email_header = {
+      subject: subject.replace(/[\r\n]+/g, ' ').trim(),
+      preheader: preheader.trim(),
+      intro: cleanNewsletterIntro(intro),
+      background,
+    }
+    const { error } = await db.from('newsletter_settings').upsert({ id: 1, email_header })
+    if (error) return Response.json({ error: 'Could not save the newsletter header.' }, { status: 500 })
+    return Response.json({ emailHeader: email_header })
+  }
+
   if (Object.hasOwn(body || {}, 'upcomingEvents')) {
     const events = body.upcomingEvents
     if (!Array.isArray(events) || events.length > 100) {

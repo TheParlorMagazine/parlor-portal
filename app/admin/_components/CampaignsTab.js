@@ -305,7 +305,7 @@ const editorCSS = `
 .cp::after { content:''; display:table; clear:both; }
 `
 
-function IntroEditor({ content, onChange, supabase, onUpload, bg, onBgChange }) {
+export function IntroEditor({ content, onChange, supabase, onUpload, bg, onBgChange }) {
   const [showPicker, setShowPicker] = useState(false)
   const [imgEditing, setImgEditing] = useState(null) // { src }
   const [dropping, setDropping] = useState(false)
