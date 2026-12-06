@@ -1,4 +1,5 @@
 'use client'
+import { shopProductPath } from '../../lib/shopProductPaths'
 import {displayShopPrice,salePickProduct,shopBundleSalePercent} from '../../lib/shopSale'
 import ShopSalePrice from './ShopSalePrice'
 import { startShopCheckout } from '../../lib/startShopCheckout'
@@ -166,7 +167,7 @@ export default function CartDrawer() {
   }, [products, cartGroups, hasManualItems, manualShipFree])
 
   const addLine = (product, variant, meta) => cartAdd(product.id, variant?.printify_variant_id ?? null, meta)
-  const moveToCart = p => { if (p.bundle_config) { window.location.href = `/shop/${p.id}`; return } const v = variantsOf(p)[0]; cartAdd(p.id, v?.printify_variant_id ?? null); setTab('cart') }
+  const moveToCart = p => { if (p.bundle_config) { window.location.href = shopProductPath(p); return } const v = variantsOf(p)[0]; cartAdd(p.id, v?.printify_variant_id ?? null); setTab('cart') }
 
   // US-only validation: any product with ships_to === 'us_only' can't ship internationally.
   const hasUsOnly = cartGroups.some(g => g.product.ships_to === 'us_only')
@@ -246,9 +247,9 @@ export default function CartDrawer() {
               const unit = displayShopPrice(source,currency)
               return (
                 <div key={p.id} style={{ display: 'flex', gap: 12, padding: '14px 0', borderBottom: '1px solid #f0f0f0' }}>
-                  <a href={`/shop/${p.id}`} style={{ width: 56, height: 56, borderRadius: 8, flexShrink: 0, backgroundColor: p.tint || '#eee', backgroundImage: p.images?.[0] ? `url(${p.images[0]})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+                  <a href={shopProductPath(p)} style={{ width: 56, height: 56, borderRadius: 8, flexShrink: 0, backgroundColor: p.tint || '#eee', backgroundImage: p.images?.[0] ? `url(${p.images[0]})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <a href={`/shop/${p.id}`} style={{ display: 'block', fontFamily: DISPLAY, fontSize: 15, color: '#1a1a1a', textDecoration: 'none' }}>{p.name}</a>
+                    <a href={shopProductPath(p)} style={{ display: 'block', fontFamily: DISPLAY, fontSize: 15, color: '#1a1a1a', textDecoration: 'none' }}>{p.name}</a>
                     <div style={{ fontFamily: BODY, fontSize: 13, color: '#888' }}><ShopSalePrice amount={unit} regular={displayShopPrice(source,currency,true)} percent={p.sale_discount_percent} symbol={symbol}/></div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
                       <button onClick={() => moveToCart(p)} style={{ background: BLACK, color: '#fff', border: 'none', borderRadius: 20, padding: '6px 14px', fontFamily: BODY, fontSize: 12.5, cursor: 'pointer' }}>{p.bundle_config ? 'Choose an item' : 'Move to cart'}</button>
@@ -290,7 +291,7 @@ export default function CartDrawer() {
                         : meta?.bundle_picks_names?.length
                           ? <div style={{ fontFamily: BODY, fontSize: 12, color: '#888', marginTop: 2 }}>{meta.bundle_picks_names.join(' · ')}</div>
                           : p._isBundle ? (p.description && <div style={{ fontFamily: BODY, fontSize: 12.5, color: '#888' }}>{p.description}</div>) : (variant?.name || p.variant) ? <div style={{ fontFamily: BODY, fontSize: 12.5, color: '#888' }}>{variant?.name || p.variant}</div> : null}
-                      {p.bundle_config && !meta?.single_pick && !meta?.bundle_picks?.length && <a href={`/shop/${p.id}`} onClick={() => removeAll(key)} style={{ color: '#a3324c', display: 'block', marginTop: 6 }}>Replace with an individual item or bundle items</a>}
+                      {p.bundle_config && !meta?.single_pick && !meta?.bundle_picks?.length && <a href={shopProductPath(p)} onClick={() => removeAll(key)} style={{ color: '#a3324c', display: 'block', marginTop: 6 }}>Replace with an individual item or bundle items</a>}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
                         <button onClick={() => dec(key)} style={qtyBtn}>−</button>
                         <span style={{ fontFamily: BODY, fontSize: 14, minWidth: 18, textAlign: 'center' }}>{qty}</span>

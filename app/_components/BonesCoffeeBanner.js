@@ -1,4 +1,5 @@
 'use client'
+import { shopProductPath } from '../../lib/shopProductPaths'
 
 import { useEffect, useState } from 'react'
 import { selectBonesProducts } from '../../lib/bonesProducts'
@@ -51,7 +52,7 @@ export default function BonesCoffeeBanner({ visible, products: suppliedProducts,
       <h2 className="bones-heading">{headline}</h2>
       {message&&<p style={{fontFamily:'Georgia,serif',fontSize:13,lineHeight:1.5,whiteSpace:'pre-line'}}>{message}</p>}
       <a className="bones-shop-link" href={ctaHref}>{ctaLabel}</a>
-      <div className="bones-tiles">{products.map(product => <a key={product.id} className="bones-tile" href={`/shop/${encodeURIComponent(product.id)}`} aria-label={`Buy now: ${product.name}`}>
+      <div className="bones-tiles">{products.map(product => <a key={product.id} className="bones-tile" href={shopProductPath(product)} aria-label={`Buy now: ${product.name}`}>
         {product.images?.[0] && <img src={product.images[0]} alt={product.name} />}
         <span className="bones-name">{product.name}</span>
         <span className="bones-buy">Buy now</span>

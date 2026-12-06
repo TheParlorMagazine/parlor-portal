@@ -1,4 +1,5 @@
 'use client'
+import { shopProductPath } from '../../../lib/shopProductPaths'
 import {useEffect,useState} from 'react'
 import {displayShopPrice,shopBundleSalePercent} from '../../../lib/shopSale'
 
@@ -9,7 +10,7 @@ export default function CampaignShopGridEditor({block,onChange}){
  const change=items=>onChange({...block,products:items})
  const input={width:'100%',boxSizing:'border-box',padding:'9px 10px',border:'1px solid #ddd',borderRadius:6,font:'inherit',background:'#fff',color:'#0a0a0a'}
  const button={padding:'6px 10px',border:'1px solid #ddd',borderRadius:5,background:'#fff',color:'#333',cursor:'pointer',font:'inherit'}
- const snapshot=p=>({id:p.id,name:p.name,variant:p.variant||'',image:p.images?.[0]||'',href:`/shop/${p.id}`,prices:Object.fromEntries(['usd','eur','gbp'].map(c=>[c,{amount:displayShopPrice(p,c),regular:displayShopPrice(p,c,true)}])),bundlePercent:shopBundleSalePercent(p)})
+ const snapshot=p=>({id:p.id,name:p.name,variant:p.variant||'',image:p.images?.[0]||'',href:shopProductPath(p),prices:Object.fromEntries(['usd','eur','gbp'].map(c=>[c,{amount:displayShopPrice(p,c),regular:displayShopPrice(p,c,true)}])),bundlePercent:shopBundleSalePercent(p)})
  function move(index,direction){const items=[...selected],next=index+direction;if(next<0||next>=items.length)return;[items[index],items[next]]=[items[next],items[index]];change(items)}
  return <div style={{display:'grid',gap:12,fontSize:13}}>
   <p style={{margin:0,color:'#777'}}>Choose up to 12 products. Images and prices are captured when selected; remove and re-add a product to refresh it before sending.</p>

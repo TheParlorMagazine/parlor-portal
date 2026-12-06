@@ -3,7 +3,7 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild')
 const {renderToStaticMarkup}=require('react-dom/server')
 const product=(extra={})=>({id:'11111111-1111-4111-8111-111111111111',active:true,name:'Tea & Print',description:'<p>A <b>lovely</b> gift &amp; magazine.</p>',price:12.5,images:['https://images.example/cover.png?a=1&b=2'],fulfillment:'manual',inventory:null,...extra})
 let modules
-async function api(){if(!modules)modules=(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'parlor-shopping-'));const result={};for(const [key,entry] of Object.entries({helper:'lib/googleShopping.js',feed:'app/api/feeds/google-shopping.xml/route.js',layout:'app/shop/[id]/layout.js'})){const out=path.join(dir,key+'.cjs');await build({entryPoints:[entry],bundle:true,outfile:out,platform:'node',format:'cjs',packages:'external',jsx:'automatic',loader:{'.js':'jsx'},plugins:[{name:'mock',setup(b){b.onResolve({filter:/lib\/apiAuth$|^next\/headers$/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:a.path==='next/headers'?`export const headers=async()=>new Headers(global.shoppingHeaders||{});`:`export const serviceClient=()=>global.shoppingDB;`}))}}]});result[key]=require(out)}return result})();return modules}
+async function api(){if(!modules)modules=(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'parlor-shopping-'));const result={};for(const [key,entry] of Object.entries({helper:'lib/googleShopping.js',feed:'app/api/feeds/google-shopping.xml/route.js',layout:'app/shop/[id]/layout.js',page:'app/shop/[id]/page.js'})){const out=path.join(dir,key+'.cjs');await build({entryPoints:[entry],bundle:true,outfile:out,platform:'node',format:'cjs',packages:'external',jsx:'automatic',loader:{'.js':'jsx'},plugins:[{name:'mock',setup(b){b.onResolve({filter:/lib\/apiAuth$|^next\/(headers|navigation)$|^\.\/ProductPage$/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:a.path==='next/headers'?`export const headers=async()=>new Headers(global.shoppingHeaders||{});`:a.path==='next/navigation'?`export const permanentRedirect=path=>{throw new Error(path)};`:a.path==='./ProductPage'?`export default function ProductPage(){}`:`export const serviceClient=()=>global.shoppingDB;`}))}}]});result[key]=require(out)}return result})();return modules}
 
 test('feed and Product offer agree with the default selected variant, not a misleading minimum price',async()=>{const {helper:h}=await api();const p=product({price:5,variants:[{name:'Large',price:19.95,printify_variant_id:9},{name:'Small',price:5,printify_variant_id:8}]});const xml=h.googleShoppingFeed([p]);assert.match(xml,/<g:price>19.95 USD<\/g:price>/);assert.match(xml,/https:\/\/theparlormagazine.com\/shop\/11111111/);const schema=h.productStructuredData(p);assert.equal(schema.offers.price,'19.95');assert.equal(schema.offers.priceCurrency,'USD');assert.equal(schema.url,h.shoppingProduct(p).url);assert.equal(schema.offers.availability,'https://schema.org/InStock');assert.equal(schema.description,'A lovely gift & magazine.');assert.equal(schema.brand,undefined);assert.equal(schema.gtin,undefined)})
 test('inactive, incomplete, digital, external, configurable and unfulfillable products are omitted',async()=>{const {helper:h}=await api();for(const extra of [{active:false},{id:'bad'},{price:0},{price:'NaN'},{description:''},{images:['javascript:alert(1)']},{external_url:'https://partner.example'},{fulfillment:'digital'},{bundle_config:{qty:3}},{fulfillment:'printify'},{inventory:-1},{variants:[{inventory:'bad'}]},{ships_to:['GB']}])assert.equal(h.shoppingProduct(product(extra)),null,JSON.stringify(extra));assert.ok(h.shoppingProduct(product({fulfillment:'printify',printify_product_id:'provider',printify_variant_id:123})));assert.equal(h.productStructuredData(product({ships_to:'us_only'}),{country:'GB'}),null)})
@@ -20,4 +20,27 @@ test('product metadata declares a clean per-product canonical independent of que
   assert.equal(metadata.alternates.canonical,`https://theparlormagazine.com/shop/${id}`)
  }
  for(const id of ['order-confirmed','bad-id','<script>']) assert.deepEqual(await layout.generateMetadata({params:Promise.resolve({id})}),{})
+})
+
+test('named product URLs are shared by canonical metadata and structured data', async()=>{
+ const {layout}=await api()
+ const named=product({slug:'assorted-teas'})
+ global.shoppingDB=db([[named]])
+ const canonical='https://theparlormagazine.com/shop/assorted-teas'
+ for(const id of [named.id,named.slug]){
+  const params=Promise.resolve({id})
+  assert.equal((await layout.generateMetadata({params})).alternates.canonical,canonical)
+  const html=renderToStaticMarkup(await layout.default({params,children:'Shop product'}))
+  assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]).offers.url,canonical)
+ }
+ assert.ok(global.shoppingDB.calls.some(call=>call[0]==='eq'&&call[1]==='slug'&&call[2]===named.slug))
+})
+
+test('old product URLs redirect and preserve repeated query parameters',async()=>{
+ const {page}=await api()
+ const named=product({slug:'assorted-teas'})
+ global.shoppingDB=db([[named]])
+ await assert.rejects(page.default({params:Promise.resolve({id:named.id}),searchParams:Promise.resolve({utm_source:'newsletter',tag:['x','y']})}),{message:'/shop/assorted-teas?utm_source=newsletter&tag=x&tag=y'})
+ const element=await page.default({params:Promise.resolve({id:named.slug})})
+ assert.equal(element.props.id,named.id)
 })
