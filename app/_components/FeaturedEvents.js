@@ -58,12 +58,13 @@ export default function FeaturedEvents({ events = [], upcoming = [], scrolling =
               ref={toggleRef}
               type="button"
               className={styles.drawerToggle}
-              aria-label="Other upcoming events"
+              aria-label={open ? "Close upcoming events" : "Upcoming events"}
               aria-expanded={open}
               aria-controls={drawerId}
               onClick={() => { setPinned(!pinned); setHovering(false) }}
             >
-              <span aria-hidden="true" />
+              <span className={styles.drawerChevron} aria-hidden="true" />
+              {!open && <span>Upcoming events</span>}
             </button>
             <section id={drawerId} className={styles.other} aria-label="Other upcoming events" aria-hidden={!open} ref={setDrawerPanel}>
               <h2>Other upcoming events</h2>

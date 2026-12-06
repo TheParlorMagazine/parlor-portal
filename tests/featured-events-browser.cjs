@@ -19,7 +19,7 @@ const {build}=require('/tmp/parlor-tour-validation/node_modules/esbuild'),{chrom
   assert.equal(await cover.evaluate(node=>getComputedStyle(node).objectFit),'contain')
   const sidebar=page.getByRole('region',{name:'Other upcoming events'})
   assert.equal(await sidebar.count(),0)
-  const toggle=page.getByRole('button',{name:'Other upcoming events'})
+  const toggle=page.getByRole('button',{name:/^(Close )?Upcoming events$/i})
   assert.equal(await toggle.count(),count>1&&width>1024?1:0)
   if(count>1&&width>1024){
    const panel = page.locator('[id=' + JSON.stringify(await toggle.getAttribute('aria-controls')) + ']')

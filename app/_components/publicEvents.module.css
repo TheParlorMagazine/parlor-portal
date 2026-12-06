@@ -56,28 +56,33 @@
   z-index: 1;
   inset: 0 0 0 auto;
   width: min(390px, 40%);
-  transform: translateX(100%);
+  pointer-events: none;
 }
-
-.upcomingDrawer[data-open='true'] { transform: translateX(0); }
 
 .drawerToggle {
   position: absolute;
-  top: 50%;
-  right: 100%;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  width: 48px;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 14px;
+  white-space: nowrap;
+  font: inherit;
+  font-size: .875rem;
+  min-width: 144px;
   min-height: 48px;
   border: 1px solid #655159;
-  border-radius: 6px 0 0 6px;
+  border-radius: 6px;
   background: #171316;
   color: #f2b8c6;
   cursor: pointer;
 }
 
-.drawerToggle span {
+.drawerChevron {
   width: 12px;
   height: 12px;
   border-left: 2px solid currentColor;
@@ -85,7 +90,8 @@
   transform: rotate(45deg);
 }
 
-.upcomingDrawer[data-open='true'] .drawerToggle span { transform: rotate(225deg); }
+.upcomingDrawer[data-open='true'] .drawerToggle { justify-content: flex-end; background: transparent; border-color: transparent; }
+.upcomingDrawer[data-open='true'] .drawerChevron { transform: rotate(225deg); }
 .drawerToggle:focus-visible { outline: 2px solid #f2b8c6; outline-offset: -4px; }
 
 .other {
@@ -96,9 +102,14 @@
   border-inline-start: 1px solid #655159;
   padding-inline: clamp(20px, 3vw, 40px);
   visibility: hidden;
+  transform: translateX(100%);
 }
 
-.upcomingDrawer[data-open='true'] .other { visibility: visible; }
+.upcomingDrawer[data-open='true'] .other {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
+}
 
 .other h2 { margin: 0; font-size: 1.25rem; }
 .other ul { list-style: none; padding: 0; margin: 12px 0; }
@@ -187,7 +198,7 @@
   }
   .copy, .other { padding-block: clamp(24px, 4vw, 58px); }
   .upcomingDrawer { display: block; }
-  .homeLayout:has(.upcomingDrawer) .copy { padding-inline-end: 64px; }
+  .homeLayout:has(.upcomingDrawer) .copy { padding-inline-end: 156px; }
 }
 
 @media (max-width: 520px) {
@@ -296,8 +307,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .homeLayout { transition: opacity 220ms ease; }
-  .upcomingDrawer { transition: transform 280ms ease; }
-  .other { transition: visibility 280ms; }
+  .other { transition: transform 280ms ease, visibility 280ms; }
   .stripScrolling { opacity: 0.5; }
 }
 
