@@ -331,8 +331,9 @@ const imgInputStyle = {
 // ── Image NodeView ────────────────────────────────────────────
 function ImageNodeView({ node, updateAttributes, selected, deleteNode }) {
   const [hovered, setHovered] = useState(false)
+  const [controlsFocused, setControlsFocused] = useState(false)
   const { src, alt, caption, align } = node.attrs
-  const showControls = selected || hovered
+  const showControls = selected || hovered || controlsFocused
 
   // Keep every property present with individual margins (no `margin` shorthand):
   // switching alignment then only changes values, so React never has to remove a
@@ -404,37 +405,43 @@ function ImageNodeView({ node, updateAttributes, selected, deleteNode }) {
           </div>
         )}
 
-        {/* Edit controls are absolutely positioned so showing/hiding them never
-            changes the figure's height — otherwise a floated image would reflow
-            (and visibly "jump") the text wrapping around it on every hover. */}
+        {/* The overlay starts at the figure edge so the pointer stays inside the
+            node while crossing the visual gap, without reflowing floated text. */}
         {showControls && (
           <div
             contentEditable={false}
-            style={{
-              position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 11,
+            onFocus={() => setControlsFocused(true)}
+            onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setControlsFocused(false)
+            }}
+            style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 11, paddingTop: '6px' }}
+          >
+            <div style={{
               display: 'flex', flexDirection: 'column', gap: '5px',
               background: 'rgba(10,10,10,0.92)', padding: '8px', borderRadius: '8px',
               boxShadow: '0 4px 16px rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)',
-            }}
-          >
-            <input
-              type="text"
-              value={alt || ''}
-              onChange={e => updateAttributes({ alt: e.target.value })}
-              onKeyDown={e => e.stopPropagation()}
-              onKeyUp={e => e.stopPropagation()}
-              placeholder="Alt text…"
-              style={imgInputStyle}
-            />
-            <input
-              type="text"
-              value={caption || ''}
-              onChange={e => updateAttributes({ caption: e.target.value })}
-              onKeyDown={e => e.stopPropagation()}
-              onKeyUp={e => e.stopPropagation()}
-              placeholder="Caption (optional)…"
-              style={imgInputStyle}
-            />
+            }}>
+              <input
+                type="text"
+                value={alt || ''}
+                onChange={e => updateAttributes({ alt: e.target.value })}
+                onKeyDown={e => e.stopPropagation()}
+                onKeyUp={e => e.stopPropagation()}
+                aria-label="Alt text"
+                placeholder="Alt text…"
+                style={imgInputStyle}
+              />
+              <input
+                type="text"
+                value={caption || ''}
+                onChange={e => updateAttributes({ caption: e.target.value })}
+                onKeyDown={e => e.stopPropagation()}
+                onKeyUp={e => e.stopPropagation()}
+                aria-label="Caption"
+                placeholder="Caption (optional)…"
+                style={imgInputStyle}
+              />
+            </div>
           </div>
         )}
 
