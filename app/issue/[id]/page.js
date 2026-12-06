@@ -1,3 +1,4 @@
+import { queryShopProductSlug, shopProductPath } from '../../../lib/shopProductPaths'
 import { createClient } from '@supabase/supabase-js'
 import SiteHeader from '../../_components/SiteHeader'
 import SiteFooter from '../../_components/SiteFooter'
@@ -38,11 +39,11 @@ export default async function IssuePage({ params }) {
       .eq('published', true)
       .eq('issue_id', id)
       .order('date_published', { ascending: false }),
-    db.from('shop_products')
-      .select('id, name, variant, price, images, external_url, category')
+    queryShopProductSlug('id, name, variant, price, images, external_url, category', fields => db.from('shop_products')
+      .select(fields)
       .eq('active', true)
       .eq('category', 'Limited Edition')
-      .order('sort'),
+      .order('sort')),
   ])
 
   const issued = issue.publication_date
@@ -100,7 +101,7 @@ export default async function IssuePage({ params }) {
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(shopProducts.length, 3)}, 1fr)`, gap: '28px' }}>
               {shopProducts.map(p => {
-                const url = p.external_url || `/shop/${p.id}`
+                const url = p.external_url || shopProductPath(p)
                 const price = p.price != null ? `$${Number(p.price).toFixed(2)}` : null
                 return (
                   <a key={p.id} href={url} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column' }}>

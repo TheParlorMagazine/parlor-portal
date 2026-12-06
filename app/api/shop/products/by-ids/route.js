@@ -1,3 +1,4 @@
+import { queryShopProductSlug } from '../../../../../lib/shopProductPaths'
 import { publicShopProduct } from '../../../../../lib/shopProductImages'
 import { queryShopSale } from '../../../../../lib/shopSale'
 import { serviceClient } from '../../../../../lib/apiAuth'
@@ -10,9 +11,9 @@ export async function POST(req) {
   const { ids } = await req.json().catch(() => ({}))
   if (!Array.isArray(ids) || !ids.length) return Response.json({ products: [] })
   const db = serviceClient()
-  const { data, error } = await queryShopSale(SALE_FIELDS, fields => db.from('shop_products')
+  const { data, error } = await queryShopProductSlug(SALE_FIELDS, columns => queryShopSale(columns, fields => db.from('shop_products')
     .select(fields)
-    .eq('public_listing', true).in('id', ids))
+    .eq('public_listing', true).in('id', ids)))
   if (error) return Response.json({ products: [] })
   return Response.json({ products: (data || []).filter(p => p.product_type !== 'film_screening_ticket' || p.public_listing).map(publicShopProduct) })
 }

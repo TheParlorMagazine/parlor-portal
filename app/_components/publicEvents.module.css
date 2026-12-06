@@ -4,13 +4,14 @@
 
 .home {
   background: #0c0c0c;
+  overflow: clip;
   color: #fff;
   padding: clamp(24px, 4vw, 58px) clamp(20px, 5vw, 80px);
 }
 
 .homeLayout {
+  position: relative;
   display: flex;
-  gap: clamp(24px, 3vw, 48px);
   max-width: 1440px;
   margin: auto;
 }
@@ -49,11 +50,76 @@
 .date { display: block; font-size: .875rem; }
 .home .date { color: #f2b8c6; }
 
+.upcomingDrawer {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 auto;
+  width: min(390px, 40%);
+  pointer-events: none;
+}
+
+.drawerToggle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 1;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  white-space: nowrap;
+  font: inherit;
+  font-size: .875rem;
+  width: 48px;
+  min-height: 48px;
+  border: 1px solid #655159;
+  border-radius: 6px 0 0 6px;
+  background: #171316;
+  color: #f2b8c6;
+  cursor: pointer;
+}
+
+.drawerChevron {
+  width: 12px;
+  height: 12px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.upcomingDrawer[data-open='true'] .drawerToggle { opacity: 0; z-index: 0; }
+.drawerToggle:focus-visible, .drawerClose:focus-visible { outline: 2px solid #f2b8c6; outline-offset: -4px; }
+
+.drawerHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.drawerClose {
+  flex: 0 0 28px;
+  min-height: 28px;
+  background: transparent;
+  border: 0;
+  color: #f2b8c6;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
 .other {
-  flex: 0 0 28%;
-  min-width: 0;
-  border-inline-start: 1px solid #474147;
-  padding-inline-start: clamp(20px, 3vw, 40px);
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #141114;
+  border-inline-start: 1px solid #655159;
+  padding-inline: clamp(20px, 3vw, 40px);
+  visibility: hidden;
+  transform: translateX(100%);
+}
+
+.upcomingDrawer[data-open='true'] .other {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
 }
 
 .other h2 { margin: 0; font-size: 1.25rem; }
@@ -137,14 +203,13 @@
   .home { padding-block: 0; }
   .feature { align-items: stretch; }
   .poster {
+    width: 29%;
     max-height: none;
     object-position: center;
   }
   .copy, .other { padding-block: clamp(24px, 4vw, 58px); }
-}
-
-@media (max-width: 1024px) {
-  .home .other { display: none; }
+  .upcomingDrawer { display: block; }
+  .homeLayout:has(.upcomingDrawer) .copy { padding-inline-end: 64px; }
 }
 
 @media (max-width: 520px) {
@@ -253,6 +318,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .homeLayout { transition: opacity 220ms ease; }
+  .other { transition: transform 280ms ease, visibility 280ms; }
+  .drawerToggle { transition: opacity 180ms ease; }
   .stripScrolling { opacity: 0.5; }
 }
 

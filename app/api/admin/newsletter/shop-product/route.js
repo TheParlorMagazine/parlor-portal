@@ -1,3 +1,4 @@
+import { queryShopProductSlug } from '../../../../../lib/shopProductPaths'
 import { requireUser, serviceClient, memberOf } from '../../../../../lib/apiAuth'
 
 const ROLES = ['admin', 'editor', 'social_admin']
@@ -10,10 +11,10 @@ export async function GET(request) {
   const me = await memberOf(db, user.id)
   if (!ROLES.includes(me.role)) return Response.json({ error: 'Forbidden' }, { status: 403 })
 
-  const { data, error } = await db.from('shop_products')
-    .select('id, name, variant, price, images, newsletter_featured')
+  const { data, error } = await queryShopProductSlug('id, name, variant, price, images, newsletter_featured', fields => db.from('shop_products')
+    .select(fields)
     .eq('active', true)
-    .order('name', { ascending: true })
+    .order('name', { ascending: true }))
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json({ products: data || [] })
 }

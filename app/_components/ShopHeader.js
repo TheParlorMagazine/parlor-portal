@@ -1,4 +1,5 @@
 'use client'
+import { shopProductPath } from '../../lib/shopProductPaths'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useCart, uniqueLineCount } from '../../lib/useCart'
@@ -166,7 +167,7 @@ export default function ShopHeader({ activeCat }) {
                     <>
                       <div className="sh-sr-head">Products</div>
                       {searchResults.map(p => (
-                        <a key={p.id} href={`/shop/${p.id}`} className="sh-sr-row">
+                        <a key={p.id} href={shopProductPath(p)} className="sh-sr-row">
                           <span className="sh-sr-thumb" style={{ backgroundImage: p.images?.[0] ? `url(${p.images[0]})` : undefined }} />
                           <span>
                             <span className="sh-sr-name">{p.name}</span>

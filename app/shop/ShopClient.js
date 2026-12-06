@@ -1,4 +1,5 @@
 'use client'
+import { shopProductPath } from '../../lib/shopProductPaths'
 import {displayShopPrice} from '../../lib/shopSale'
 import {ShopSaleBadge,ShopProductPrice} from '../_components/ShopSalePrice'
 
@@ -381,7 +382,7 @@ export default function ShopPage() {
                     <>
                       <div className="shop-sr-head">Products</div>
                       {searchResults.map(p => (
-                        <a key={p.id} href={`/shop/${p.id}`} className="shop-sr-row">
+                        <a key={p.id} href={shopProductPath(p)} className="shop-sr-row">
                           <span className="shop-sr-thumb" style={{ backgroundColor: p.tint || '#eee', backgroundImage: p.images?.[0] ? `url(${p.images[0]})` : undefined }} />
                           <span>
                             <span className="shop-sr-name">{p.name}</span>
@@ -422,12 +423,12 @@ export default function ShopPage() {
           <div className="shop-hero-left">
             <ShopSaleBadge percent={featured.sale_discount_percent} style={{marginBottom:14}}/>
             <h2 className="shop-hero-title" style={{ whiteSpace: 'pre-line' }}>{heroHeadline}</h2>
-            <a href={`/shop/${featured.id}`} className="shop-hero-btn">
+            <a href={shopProductPath(featured)} className="shop-hero-btn">
               Order now — <ShopProductPrice product={featured} amount={priceOf(featured)} regular={displayShopPrice(priceSource(featured),currency,true)} messageColor="inherit" symbol={symbol}/> {featuredShipsFree ? 'with free shipping' : 'plus shipping'}
             </a>
           </div>
           <div style={{ position: 'relative', alignSelf: 'stretch', minHeight: 440, overflow: 'hidden', background: '#e9e7e3' }}>
-            <a href={`/shop/${featured.id}`} className="shop-hero-figwrap" aria-label={featured.name || 'Featured product'}>
+            <a href={shopProductPath(featured)} className="shop-hero-figwrap" aria-label={featured.name || 'Featured product'}>
               {heroImgs.map((src, i) => (
                 <img
                   key={i}
@@ -468,7 +469,7 @@ export default function ShopPage() {
                 style={{ position: 'absolute', top: 10, right: 10, zIndex: 2, width: 32, height: 32, borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.9)', cursor: 'pointer', fontSize: 16, lineHeight: 1, color: wish.has(p.id) ? '#c4364a' : '#555', boxShadow: '0 1px 4px rgba(0,0,0,0.12)' }}>
                 {wish.has(p.id) ? '♥' : '♡'}
               </button>
-              <a href={`/shop/${p.id}`} className="shop-card-img" style={{ display: 'flex', backgroundColor: fitOf(p) === 'contain' ? '#fff' : (p.tint || '#eee'), backgroundImage: p.images?.[0] ? `url(${p.images[0]})` : undefined, backgroundSize: fitOf(p) === 'contain' ? '116%' : 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }}>
+              <a href={shopProductPath(p)} className="shop-card-img" style={{ display: 'flex', backgroundColor: fitOf(p) === 'contain' ? '#fff' : (p.tint || '#eee'), backgroundImage: p.images?.[0] ? `url(${p.images[0]})` : undefined, backgroundSize: fitOf(p) === 'contain' ? '116%' : 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }}>
                 <ShopSaleBadge percent={p.sale_discount_percent} ribbon/>
                 {p._isBundle ? (
                   <span className="shop-cat-chip" style={{ background: '#f2b8c6', color: '#7a2531' }}>Bundle</span>
@@ -480,7 +481,7 @@ export default function ShopPage() {
                   </span>
                 ) : null}
               </a>
-              <a href={`/shop/${p.id}`} style={{ fontFamily: DISPLAY, fontSize: 17, color: '#1a1a1a', marginTop: 12, textDecoration: 'none', display: 'block' }}>{p.name}</a>
+              <a href={shopProductPath(p)} style={{ fontFamily: DISPLAY, fontSize: 17, color: '#1a1a1a', marginTop: 12, textDecoration: 'none', display: 'block' }}>{p.name}</a>
               {p._isBundle ? (
                 <div style={{ fontFamily: BODY, fontSize: 13, color: '#777', marginTop: 2 }}>{p.description || 'Curated bundle'}</div>
               ) : (
@@ -497,7 +498,7 @@ export default function ShopPage() {
                 </>
               )}
               <div style={{ fontFamily: BODY, fontSize: 15, color: '#1a1a1a', marginTop: 6 }}><ShopProductPrice product={p} amount={priceOf(p)} regular={displayShopPrice(priceSource(p),currency,true)} symbol={symbol}/></div>
-              <button className="shop-add" onClick={() => p.bundle_config ? (window.location.href = `/shop/${p.id}`) : add(p)}>
+              <button className="shop-add" onClick={() => p.bundle_config ? (window.location.href = shopProductPath(p)) : add(p)}>
                 {p.bundle_config ? 'Pick your items' : 'Add to cart'}
               </button>
             </div>

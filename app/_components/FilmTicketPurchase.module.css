@@ -18,12 +18,12 @@
   border:1px solid #151515;
   border-radius:8px;
   background:#151515;
-  color:#fff;
   font:inherit;
   font-weight:700;
   text-decoration:none;
   cursor:pointer;
 }
+.button, .purchase a.button:any-link { color:#fff; }
 .button:hover { background:#40343a; }
 .button:focus-visible { outline:2px solid #78394e; outline-offset:3px; }
 .button:disabled { opacity:.55; cursor:default; }
