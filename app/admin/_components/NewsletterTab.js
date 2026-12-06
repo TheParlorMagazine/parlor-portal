@@ -10,6 +10,103 @@ const PINK = '#f2b8c6'
 const DP   = '#c4364a'
 const inputSt = { width: '100%', padding: '9px 12px', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '13px', fontFamily: ff, outline: 'none', boxSizing: 'border-box' }
 
+function NewsletterEventsEditor({ options, initialSelection, token, onSaved }) {
+  const [selection, setSelection] = useState(initialSelection)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const byId = new Map(options.map(event => [event.id, event]))
+  const available = options.filter(event => !selection.some(row => row.id === event.id))
+
+  function setThumbnail(id, thumbnail) {
+    setSelection(rows => rows.map(row => row.id === id ? { ...row, thumbnail } : row))
+    setMessage('')
+  }
+
+  async function upload(id, file) {
+    if (!file) return
+    setBusy(true)
+    try {
+      setThumbnail(id, await uploadToCloudinary(file, 'newsletter'))
+    } catch {
+      setMessage('Thumbnail upload failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function save() {
+    setBusy(true)
+    setMessage('')
+    try {
+      const res = await fetch('/api/admin/newsletter/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
+        body: JSON.stringify({ upcomingEvents: selection }),
+      })
+      const result = await res.json()
+      if (!res.ok) throw new Error(result.error || 'Could not save upcoming events.')
+      await onSaved()
+      setMessage('Upcoming events saved.')
+    } catch (error) {
+      setMessage(error.message || 'Could not save upcoming events.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: '12px 16px 16px', minWidth: 0 }}>
+      <label style={{ fontSize: 13 }}>
+        Add an upcoming event
+        <select value="" disabled={!available.length} style={{ ...inputSt, marginTop: 6 }} onChange={event => {
+          const id = event.target.value
+          if (!id) return
+          setSelection(rows => [...rows, { id, thumbnail: '' }])
+          setMessage('')
+        }}>
+          <option value="">{available.length ? 'Choose an event…' : 'No more upcoming events'}</option>
+          {available.map(event => <option key={event.id} value={event.id}>{event.title}</option>)}
+        </select>
+      </label>
+      {selection.map(({ id, thumbnail }) => {
+        const event = byId.get(id)
+        if (!event) return null
+        const image = thumbnail || event.cover_image_url
+        return (
+          <div key={id} style={{ borderBottom: '1px solid #eee', padding: '12px 0', display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+            {image && <img src={image} alt="" width="76" height="76" style={{ objectFit: 'contain', borderRadius: 6 }} />}
+            <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+              <strong>{event.title}</strong>
+              <label style={{ display: 'block', fontSize: 13, margin: '6px 0' }}>
+                Newsletter thumbnail URL
+                <input value={thumbnail} placeholder="Use the event cover" style={inputSt}
+                  onChange={e => setThumbnail(id, e.target.value)} />
+              </label>
+              <label style={{ display: 'block', fontSize: 13, marginBottom: 8 }}>
+                Upload a thumbnail
+                <input type="file" accept="image/*" style={{ display: 'block', maxWidth: '100%' }} onChange={e => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  upload(id, file)
+                }} />
+              </label>
+              {thumbnail && <button type="button" onClick={() => setThumbnail(id, '')}>Use event cover</button>}
+              <button type="button" onClick={() => {
+                setSelection(rows => rows.filter(row => row.id !== id))
+                setMessage('')
+              }}>Remove event</button>
+            </div>
+          </div>
+        )
+      })}
+      <button type="button" onClick={save} style={{ marginTop: 12, padding: '8px 14px', background: '#0a0a0a', color: '#fff', border: 0, borderRadius: 6 }}>
+        Save upcoming events
+      </button>
+      {message && <p role="status" style={{ fontSize: 13 }}>{message}</p>}
+    </fieldset>
+  )
+}
+
 function ImageZone({ value, onChange, onUpload, uploading, dragOver, onDragOver, onDragLeave, onDrop, inputId, pickerKey, onOpenMedia }) {
   return (
     <div>
@@ -61,8 +158,7 @@ const SECTION_DEFS = [
   { key: 'issuPromo',     label: 'Issue Promo',     desc: 'Current issue highlight with intro text and image', editable: true },
   { key: 'issueArticles', label: 'Issue Articles',  desc: '1 recent article from the current issue',          editable: false },
   { key: 'articles',      label: 'Latest Articles', desc: '2 most recent standalone articles',                editable: false },
-  { key: 'featuredEvent', label: 'Featured Event',  desc: 'The event flagged as featured in newsletter',      editable: false },
-  { key: 'otherEvents',   label: 'Upcoming Events', desc: 'Other upcoming events listed below featured',      editable: false },
+  { key: 'upcomingEvents', label: 'Upcoming events', desc: 'Choose events and newsletter thumbnails', editable: true },
   { key: 'shopAd',        label: 'Shop Ad',         desc: 'Product ad pulled from the shop',                  editable: true },
   { key: 'support',       label: 'Support Block',   desc: 'Subscribe / donate call-to-action at the bottom', editable: true },
 ]
@@ -115,7 +211,7 @@ export default function NewsletterTab({ supabase }) {
   const [savingShopProduct, setSavingShopProduct]   = useState(false)
 
   const [savingSection, setSavingSection] = useState('')
-  const defaultSections = { announcement: true, issuPromo: true, issueArticles: true, articles: true, featuredEvent: true, otherEvents: true, shopAd: true, support: true }
+  const defaultSections = { announcement: true, issuPromo: true, issueArticles: true, articles: true, shopAd: true, support: true }
   const [sections, setSections] = useState(defaultSections)
   const [expanded, setExpanded] = useState({})
   const previewTimer = useRef(null)
@@ -202,6 +298,7 @@ export default function NewsletterTab({ supabase }) {
         if (res.ok) {
           const d = await res.json()
           const saved = { ...defaultSections, ...d.sections }
+          saved.upcomingEvents ??= saved.featuredEvent !== false || saved.otherEvents !== false
           setSections(saved)
           if (d.supportTitle) setSupportTitle(d.supportTitle)
           if (d.supportBtn1)  setSupportBtn1(d.supportBtn1)
@@ -399,7 +496,7 @@ export default function NewsletterTab({ supabase }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 14, flexWrap: 'wrap' }}>
         <div style={{ maxWidth: 620 }}>
           <div style={{ fontSize: '13px', color: '#666', lineHeight: 1.6 }}>
-            This is a <strong>living template</strong> — it always shows your latest 2 articles, the featured event, and upcoming events. It goes out <strong>every other week</strong>, alternating with the Bi-weekly Digest; you'll get a nudge to review &amp; send. You can also send it now.
+            This is a <strong>living template</strong> — it always shows your latest 2 articles and the upcoming events you choose. It goes out <strong>every other week</strong>, alternating with the Bi-weekly Digest; you'll get a nudge to review &amp; send. You can also send it now.
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
@@ -432,8 +529,7 @@ export default function NewsletterTab({ supabase }) {
           <span style={{ ...card, padding: '6px 12px' }}><strong>{data.recipientCount ?? '—'}</strong> active subscribers</span>
           {data.issueTitle && <span style={{ ...card, padding: '6px 12px' }}>Issue: <strong>{data.issueTitle}</strong> ({data.issueArticleCount})</span>}
           <span style={{ ...card, padding: '6px 12px' }}><strong>{data.articleCount}</strong> articles total</span>
-          <span style={{ ...card, padding: '6px 12px' }}>{data.featured ? `Featured: ${data.featuredTitle}` : 'No featured event'}</span>
-          <span style={{ ...card, padding: '6px 12px' }}><strong>{data.otherEventCount}</strong> other events</span>
+          <span style={{ ...card, padding: '6px 12px' }}><strong>{data.upcomingEventCount}</strong> upcoming events</span>
           {msg && <span style={{ padding: '6px 12px', color: msg.includes('✓') ? '#2d8f5a' : DP, fontWeight: 600 }}>{msg}</span>}
         </div>
       )}
@@ -451,6 +547,7 @@ export default function NewsletterTab({ supabase }) {
           const canExpand = sec.editable && (
             sec.key === 'support' ||
             sec.key === 'shopAd' ||
+            sec.key === 'upcomingEvents' ||
             ((sec.key === 'issuPromo' || sec.key === 'announcement') && hasIssue)
           )
 
@@ -473,6 +570,14 @@ export default function NewsletterTab({ supabase }) {
                   </button>
                 )}
               </div>
+
+              {sec.key === 'upcomingEvents' && isOpen && data?.eventOptions && (
+                <NewsletterEventsEditor options={data.eventOptions} initialSelection={data.eventSelection}
+                  token={token} onSaved={() => {
+                    const announcement = announcementRef.current
+                    return load(undefined, undefined, announcement.title || announcement.text ? announcement : null)
+                  }} />
+              )}
 
               {/* ── Announcement editor ── */}
               {sec.key === 'announcement' && canExpand && isOpen && (

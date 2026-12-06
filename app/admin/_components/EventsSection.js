@@ -106,7 +106,6 @@ function EventModal({ token, event, onClose, onSaved, forums = [], supabase }) {
     forum_id: event?.forum_id || '',
     forum_name: '',   // custom name when creating a new forum (blank = use the event name)
     forum_cover: '',  // custom forum thumbnail (blank = inherit the event cover)
-    featured_in_newsletter: !!event?.featured_in_newsletter,
     featured_home: !!event?.featured_home,
   })
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(null)
@@ -188,11 +187,6 @@ function EventModal({ token, event, onClose, onSaved, forums = [], supabase }) {
           </select>
         )}
         <p style={{ fontSize: 12, color: '#aaa', margin: '4px 0 0' }}>Event attendance does not grant forum membership{hadForum && f.forum_mode !== 'connect' ? ' · this event already has a forum' : ''}.</p>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14, fontSize: 13.5, color: '#333', cursor: 'pointer' }}>
-          <input type="checkbox" checked={f.featured_in_newsletter} onChange={e => set('featured_in_newsletter', e.target.checked)} />
-          Feature in the newsletter banner
-        </label>
-        <p style={{ fontSize: 12, color: '#aaa', margin: '4px 0 0' }}>Shows as the featured event at the top of the next newsletter (the soonest upcoming featured event is used).</p>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, fontSize: 13.5, color: '#333', cursor: 'pointer' }}>
           <input type="checkbox" checked={f.featured_home} onChange={e => set('featured_home', e.target.checked)} />
           Feature on the homepage

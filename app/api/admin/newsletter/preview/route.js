@@ -15,7 +15,7 @@ export async function GET(request) {
   const baseUrl = 'https://theparlormagazine.com'
   const sp = new URL(request.url).searchParams
   const sections = {}
-  for (const key of ['announcement', 'issuPromo', 'issueArticles', 'articles', 'featuredEvent', 'otherEvents', 'shopAd', 'support']) {
+  for (const key of ['announcement', 'issuPromo', 'issueArticles', 'articles', 'upcomingEvents', 'featuredEvent', 'otherEvents', 'shopAd', 'support']) {
     if (sp.has(key)) sections[key] = sp.get(key) !== 'false'
   }
   const supportCopy  = sp.get('supportCopy')  || ''

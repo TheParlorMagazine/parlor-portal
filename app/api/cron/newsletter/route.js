@@ -26,7 +26,7 @@ async function run(request) {
   if (!force && !isNewsletterWeek()) return Response.json({ ok: true, nudged: false, reason: 'off_week' })
 
   const nl = await gatherNewsletter(db, { baseUrl })
-  if (dryRun) return Response.json({ dryRun: true, newsletterWeek: isNewsletterWeek(), hasNew: nl.hasNew, articleCount: nl.articleCount, featured: nl.featured })
+  if (dryRun) return Response.json({ dryRun: true, newsletterWeek: isNewsletterWeek(), hasNew: nl.hasNew, articleCount: nl.articleCount, featured: nl.upcomingEventCount > 0, upcomingEventCount: nl.upcomingEventCount })
 
   if (!nl.hasNew || nl.empty) return Response.json({ ok: true, nudged: false, reason: 'no_new_content' })
 

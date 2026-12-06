@@ -26,6 +26,33 @@ export async function PATCH(request) {
   if (!ROLES.includes(me.role)) return Response.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = await request.json().catch(() => ({}))
+  if (Object.hasOwn(body || {}, 'upcomingEvents')) {
+    const events = body.upcomingEvents
+    if (!Array.isArray(events) || events.length > 100) {
+      return Response.json({ error: 'Choose up to 100 upcoming events.' }, { status: 400 })
+    }
+    const ids = new Set()
+    const selection = []
+    for (const event of events) {
+      const { id, thumbnail = '' } = event || {}
+      if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || ids.has(id)) {
+        return Response.json({ error: 'Choose each event only once.' }, { status: 400 })
+      }
+      if (typeof thumbnail !== 'string' || thumbnail.length > 2048) {
+        return Response.json({ error: 'Enter a valid thumbnail URL.' }, { status: 400 })
+      }
+      const url = URL.canParse(thumbnail) ? new URL(thumbnail) : null
+      if (thumbnail && (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password)) {
+        return Response.json({ error: 'Use an HTTP or HTTPS thumbnail URL.' }, { status: 400 })
+      }
+      ids.add(id)
+      selection.push({ id, thumbnail: url?.href || '' })
+    }
+    const { error } = await db.from('newsletter_settings').upsert({ id: 1, upcoming_events: selection })
+    if (error) return Response.json({ error: 'Could not save upcoming events.' }, { status: 500 })
+    return Response.json({ ok: true })
+  }
+
   const { sections, supportTitle, supportBtn1, supportBtn2 } = body
   if (!sections) return Response.json({ error: 'sections required' }, { status: 400 })
   // Save sections first — this always works (column is in the base migration)

@@ -12,7 +12,7 @@ async function gate(request) {
   return { db, user }
 }
 
-const FIELDS = ['title', 'blurb', 'description', 'cover_image_url', 'location_type', 'location', 'join_url', 'starts_at', 'ends_at', 'capacity', 'status', 'host_name', 'featured_in_newsletter', 'featured_home', 'is_public']
+const FIELDS = ['title', 'blurb', 'description', 'cover_image_url', 'location_type', 'location', 'join_url', 'starts_at', 'ends_at', 'capacity', 'status', 'host_name', 'featured_home', 'is_public']
 function pick(b) {
   const out = {}
   for (const f of FIELDS) if (f in b) out[f] = b[f] === '' ? null : b[f]
