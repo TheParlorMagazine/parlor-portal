@@ -271,6 +271,8 @@ export default function NewsletterTab({ supabase }) {
   const previewTimer = useRef(null)
   const annTimer = useRef(null)
   const loadRef = useRef(null)
+  const previewRequest = useRef(0)
+  const draftHeader = useRef(null)
 
   const token = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -297,11 +299,17 @@ export default function NewsletterTab({ supabase }) {
       if (annOverride.img != null)   params.set('annImg',   annOverride.img)
       if (annOverride.btn != null)   params.set('annBtn',   annOverride.btn)
     }
+    const requestId = ++previewRequest.current
+    const header = draftHeader.current
     let preview = null
     try {
-      const res = await fetch(`/api/admin/newsletter/preview?${params}`, { headers: { Authorization: `Bearer ${await token()}` } })
+      const res = await fetch(`/api/admin/newsletter/preview?${params}`, {
+        headers: { Authorization: `Bearer ${await token()}`, ...(header ? { 'Content-Type': 'application/json' } : {}) },
+        ...(header ? { method: 'POST', body: JSON.stringify({ emailHeader: header }) } : {}),
+      })
       const d = await res.json()
       preview = res.ok ? d : null
+      if (requestId !== previewRequest.current) return preview
       setData(res.ok ? d : { error: d.error })
       if (res.ok) {
         setIntro(d.issueIntro || '')
@@ -322,8 +330,8 @@ export default function NewsletterTab({ supabase }) {
           setAnnouncementBtn(d.issueAnnouncementBtn || '')
         }
       }
-    } catch { setData({ error: 'Could not load the preview.' }) }
-    setLoading(false)
+    } catch { if (requestId === previewRequest.current) setData({ error: 'Could not load the preview.' }) }
+    if (requestId === previewRequest.current) setLoading(false)
     return preview
   }, [token, sections, supportCopy, supportTitle, supportBtn1, supportBtn2])
 
@@ -367,6 +375,12 @@ export default function NewsletterTab({ supabase }) {
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!headerDirty || headerSaving) return
+    const timer = setTimeout(() => loadRef.current?.(undefined, undefined, announcementRef.current), 450)
+    return () => clearTimeout(timer)
+  }, [emailHeader, headerDirty, headerSaving])
+
   async function loadShopProducts() {
     if (shopProductsLoaded) return
     try {
@@ -399,7 +413,9 @@ export default function NewsletterTab({ supabase }) {
   }
 
   function updateEmailHeader(key, value) {
-    setEmailHeader(current => ({ ...current, [key]: value }))
+    const next = { ...(draftHeader.current || emailHeader), [key]: value }
+    draftHeader.current = next
+    setEmailHeader(next)
     setHeaderDirty(true)
     setHeaderMessage('')
   }
@@ -415,6 +431,7 @@ export default function NewsletterTab({ supabase }) {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'Could not save the newsletter header.')
+      draftHeader.current = null
       setEmailHeader(result.emailHeader)
       setHeaderDirty(false)
       const announcement = announcementRef.current
@@ -631,7 +648,7 @@ export default function NewsletterTab({ supabase }) {
               style={saveBtnSt(!headerDirty || headerSaving || sending || testSending)} onClick={saveEmailHeader}>
               {headerSaving ? 'Saving…' : 'Save newsletter header'}
             </button>
-            {(headerMessage || headerDirty) && <span role="status" style={{ fontSize: 13, color: '#666' }}>{headerMessage || 'Save to update the preview and send.'}</span>}
+            {(headerMessage || headerDirty) && <span role="status" style={{ fontSize: 13, color: '#666' }}>{headerMessage || 'Save the header before sending.'}</span>}
           </div>
         </fieldset>
       )}

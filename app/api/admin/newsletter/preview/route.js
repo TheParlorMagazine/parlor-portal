@@ -5,12 +5,25 @@ import { countSubscribers, emailWithFooter } from '../../../../../lib/sendCampai
 const ROLES = ['admin', 'editor', 'social_admin']
 
 // GET → the CURRENT newsletter as it would send right now (live template).
-export async function GET(request) {
+async function preview(request) {
   const user = await requireUser(request)
   if (!user) return Response.json({ error: 'Sign in' }, { status: 401 })
   const db = serviceClient()
   const me = await memberOf(db, user.id)
   if (!ROLES.includes(me.role)) return Response.json({ error: 'Forbidden' }, { status: 403 })
+
+  let emailHeaderOverride = null
+  if (request.method === 'POST') {
+    const body = await request.json().catch(() => null)
+    const { subject, preheader, intro, background } = body?.emailHeader || {}
+    if (typeof subject !== 'string' || subject.length > 200 ||
+        typeof preheader !== 'string' || preheader.length > 250 ||
+        typeof intro !== 'string' || intro.length > 50000 ||
+        typeof background !== 'string' || (background && !/^#[0-9a-f]{6}$/i.test(background))) {
+      return Response.json({ error: 'Check the subject, preheader, and intro length.' }, { status: 400 })
+    }
+    emailHeaderOverride = { subject: subject.trim(), preheader: preheader.trim(), intro, background }
+  }
 
   const baseUrl = 'https://theparlormagazine.com'
   const sp = new URL(request.url).searchParams
@@ -30,7 +43,7 @@ export async function GET(request) {
     btn:   sp.get('annBtn')   ?? null,
   }
   const hasAnnOverride = Object.values(announcementOverride).some(v => v !== null)
-  const nl = await gatherNewsletter(db, { baseUrl, sections, supportCopy, supportTitle, supportBtn1, supportBtn2, announcementOverride: hasAnnOverride ? announcementOverride : null })
+  const nl = await gatherNewsletter(db, { baseUrl, sections, supportCopy, supportTitle, supportBtn1, supportBtn2, emailHeaderOverride, announcementOverride: hasAnnOverride ? announcementOverride : null })
   const recipientCount = await countSubscribers(db)
   return Response.json({
   ...nl,
@@ -38,3 +51,6 @@ export async function GET(request) {
   recipientCount
 })
 }
+
+export const GET = preview
+export const POST = preview

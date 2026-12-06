@@ -44,7 +44,14 @@ export async function PATCH(request) {
       background,
     }
     const { error } = await db.from('newsletter_settings').upsert({ id: 1, email_header })
-    if (error) return Response.json({ error: 'Could not save the newsletter header.' }, { status: 500 })
+    if (error) {
+      const missingColumn = ['42703', 'PGRST204'].includes(error.code) && error.message?.includes('email_header')
+      return Response.json({
+        error: missingColumn
+          ? 'The newsletter header migration (20261206130000_newsletter_header.sql) must be applied before saving.'
+          : 'Could not save the newsletter header.',
+      }, { status: 500 })
+    }
     return Response.json({ emailHeader: email_header })
   }
 
