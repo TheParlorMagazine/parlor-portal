@@ -1057,7 +1057,8 @@ export default function HomePageClient({ initial = {} }) {
         .home-banner-right { position: relative; overflow: hidden; background: #fdf8f5; }
         .home-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
         .home-banner--christmas { border-top: 0; }
-        .home-banner--christmas .home-banner-img { transform: scale(0.9); mask-image: radial-gradient(ellipse 75% 75% at center, #000 55%, transparent 98%); }
+        .home-banner--christmas .home-banner-img { object-fit: contain; }
+        .home-banner--christmas .home-banner-right { background: #fff; }
         .home-banner-grad { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, #f2b8c6 0%, rgba(242,184,198,0.4) 25%, transparent 55%, transparent 70%, rgba(253,248,245,0.6) 88%, #fdf8f5 100%); }
         /* home banner scroll-in animations */
         .home-banner-eyebrow { opacity: 0; transform: translateX(-32px); transition: opacity 1s ease, transform 1s ease; }
